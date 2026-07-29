@@ -1,0 +1,227 @@
+/*
+ * markstream-vue 接入层。
+ *
+ * markstream 自带一套完整的设计 token（119 个 --ms-* 变量），并且它的内部规则
+ * 带着 [data-v-*] 属性选择器，特异性高于我们的类选择器。
+ *
+ * 因此这里的做法不是「用更强的选择器压住它」，而是把它的 token 映射到我们的
+ * 主题上——让它按我们的尺度和色彩去排版。只有极少数它没有 token 化的地方
+ * （比如表头吸顶）才需要正面覆盖。
+ *
+ * 它的色彩 token 是 shadcn 风格的裸 HSL 三元组（用法 `hsl(var(--ms-foreground) / .75)`），
+ * 所以这里喂给它的是 --h-* 而不是最终颜色。
+ *
+ * 注意选择器必须落在 `.markstream-vue` 这个元素本身上，不能设在祖先 `.prose` 上——
+ * markstream 把全部默认值定义在 `.markstream-vue` 自己身上，设在祖先会被它遮蔽。
+ */
+
+.prose .markstream-vue {
+  /* ---- 字族 ----
+     它的「sans」是正文字族。我们的正文是衬线，所以这里把它指向 --font-serif。 */
+  --ms-font-sans: var(--font-serif);
+  --ms-font-mono: var(--font-mono);
+  --markstream-code-font-family: var(--font-mono);
+
+  /* ---- 字号与行高 ---- */
+  --ms-text-body: var(--size-body);
+  --ms-leading-body: var(--leading-body);
+  --ms-text-label: 0.86em;
+
+  --ms-text-h1: 1.6em;
+  --ms-text-h2: 1.34em;
+  --ms-text-h3: 1.13em;
+  --ms-text-h4: 1em;
+  --ms-text-h5: 0.94em;
+  --ms-text-h6: 0.94em;
+
+  --ms-leading-h1: 1.3;
+  --ms-leading-h2: 1.34;
+  --ms-leading-h3: 1.4;
+
+  --ms-weight-h1: 600;
+  --ms-weight-h2: 600;
+  --ms-weight-h3: 600;
+  --ms-weight-h4: 600;
+
+  /* ---- 块间距 ----
+     标题的上下留白刻意不对称：标题属于它下面的内容，不属于上面的。
+     几乎所有默认样式给的是对称留白，结果层级读不出来。 */
+  --ms-flow-paragraph-y: 1.05em;
+  --ms-flow-heading-1-mt: 1.5em;
+  --ms-flow-heading-1-mb: 0.45em;
+  --ms-flow-heading-2-mt: 1.6em;
+  --ms-flow-heading-2-mb: 0.5em;
+  --ms-flow-heading-3-mt: 1.6em;
+  --ms-flow-heading-3-mb: 0.5em;
+  --ms-flow-heading-4-mt: 1.5em;
+  --ms-flow-heading-4-mb: 0.45em;
+  --ms-flow-heading-5-mt: 1.4em;
+  --ms-flow-heading-5-mb: 0.4em;
+  --ms-flow-heading-6-mt: 1.4em;
+  --ms-flow-heading-6-mb: 0.4em;
+
+  --ms-flow-list-y: 1.05em;
+  --ms-flow-list-item-y: 0.42em;
+  --ms-flow-list-indent: 1.5em;
+  --ms-flow-list-indent-mobile: 1.2em;
+
+  --ms-flow-blockquote-y: 1.1em;
+  --ms-flow-blockquote-indent: 1.1em;
+  --ms-flow-codeblock-y: 1.2em;
+  --ms-flow-table-y: 1.2em;
+  --ms-flow-table-cell: 0.5em 0.85em;
+  --ms-flow-hr-y: 2em;
+  --ms-flow-admonition-y: 1.2em;
+
+  --ms-radius: var(--radius);
+
+  /* ---- 色彩（裸 HSL 三元组）---- */
+  --ms-background: var(--h-paper);
+  --ms-foreground: var(--h-ink);
+  --ms-border: var(--h-rule);
+  --ms-muted: var(--h-sunken);
+  --ms-muted-foreground: var(--h-ink-faint);
+  --ms-secondary: var(--h-sunken);
+  --ms-secondary-foreground: var(--h-ink-soft);
+  --ms-accent: var(--h-accent-wash);
+  --ms-accent-foreground: var(--h-accent);
+  --ms-primary: var(--h-accent);
+  --ms-primary-foreground: var(--h-raised);
+  --ms-popover: var(--h-raised);
+  --ms-popover-foreground: var(--h-ink);
+  --ms-highlight: var(--h-mark);
+  --ms-highlight-foreground: var(--h-mark-ink);
+  --ms-ring: var(--h-accent-soft);
+  --ms-destructive: var(--h-danger);
+  --ms-destructive-foreground: var(--h-raised);
+  --ms-success: var(--h-read);
+  --ms-warning: var(--h-star);
+  --ms-info: var(--h-accent-soft);
+
+  /* ---- 它未走 --ms- 前缀的那些 ---- */
+  --table-border: hsl(var(--h-rule));
+  --table-header-bg: hsl(var(--h-sunken));
+  --hr-border: hsl(var(--h-rule));
+  --blockquote-border: hsl(var(--h-rule-strong));
+  --blockquote-fg: hsl(var(--h-ink-soft));
+  --list-marker: hsl(var(--h-ink-ghost));
+  --list-counter-marker: hsl(var(--h-ink-ghost));
+  --link-color: hsl(var(--h-ink));
+  --highlight-bg: hsl(var(--h-mark));
+}
+
+/* 容器本身交还给 .prose 继承 */
+.prose .markdown-renderer {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  background: transparent;
+  max-width: var(--measure);
+}
+
+/* 一节正文的第一个块不该带上边距——它上面已经是我们自己的标题行了 */
+.prose .markdown-renderer > .node-slot:first-child .node-content > :first-child {
+  margin-top: 0;
+}
+
+.prose .markdown-renderer > .node-slot:last-child .node-content > :last-child {
+  margin-bottom: 0;
+}
+
+/*
+ * 表头吸顶。这是它唯一没有 token 化、又确实影响长表阅读的一条，
+ * 只能正面覆盖。它的规则是 `.table-node[data-v-*] thead th`（特异性 0,2,2），
+ * 这里用同等特异性 + 后加载取胜。
+ */
+.prose .table-node thead th,
+.prose table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: hsl(var(--h-sunken));
+}
+
+/* 表格容器：保留它的 resize 能力，去掉常驻的视觉干扰 */
+.prose .table-node__resize-handle {
+  opacity: 0;
+}
+
+.prose .table-node-wrapper:hover .table-node__resize-handle {
+  opacity: 0.4;
+}
+
+/*
+ * 段落内的软换行。
+ *
+ * markstream 把 markdown 里的单个换行原样保留成文本中的 `\n`，再靠
+ * `.text-node { white-space: pre-wrap }` 渲染成断行。面向 chat 这是对的，
+ * 面向文档则不然——CommonMark 规定段落内的单换行应合并为空格。
+ *
+ * 注意这个行为管不到 markdown-it 的 `breaks` 选项，因为它根本没走 markdown-it
+ * 的 renderer，唯一的开关就在这条 CSS 上。
+ *
+ * 显式的硬换行（行尾两个空格 / 反斜杠）是独立的 HardBreak 节点，不受影响。
+ */
+:root[data-linebreaks='collapse'] .prose .text-node,
+:root[data-linebreaks='collapse'] .prose .text-node > span {
+  white-space: normal;
+}
+
+/*
+ * 代码块行号：关掉。
+ *
+ * 两条独立的理由，任一条都足够：
+ *
+ * 1. 布局会崩。markstream 用绝对定位的号栏 + 给代码加 padding-left 来让位，
+ *    但让位那条规则把降级 pre 排除在外（`:not(.code-pre-fallback)`）。
+ *    高亮运行时是可选 peer 依赖，没装时代码块永久停在降级态，
+ *    于是号栏还在、让位没了，行号直接压在代码上。
+ * 2. 就算装了运行时也修不好折行。号栏用 `min-height: 1lh` 一行一个，
+ *    而折行时一行代码可能占两行，往下会累积错位。行号与折行在这个实现里互斥。
+ *
+ * 而对一个只读阅读器来说，行号本来就不该有：它服务的是「我们讨论一下第 47 行」
+ * 这种审阅动作，不是阅读，还要在本就很窄的行宽里白占一栏。
+ *
+ * 这里连同 padding 一起收敛，使得无论 codeRenderer 取 pre / shiki / monaco、
+ * 无论运行时有没有就绪，代码块的左边距都是一致的。
+ */
+.prose .markstream-pre__line-numbers {
+  display: none;
+}
+
+.prose pre.markstream-pre--line-numbers > .markstream-pre__code,
+.prose pre > .markstream-pre__code {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* 行内链接的 loading 指示在静态文档里没有意义 */
+.prose .link-loading-indicator {
+  display: none;
+}
+
+/*
+ * 界面性的 chrome（代码块头、提示块标题）回到无衬线。
+ * 上面把 --ms-font-sans 指向了衬线字族，因为它同时是正文字族；
+ * 这几处是界面而不是正文，需要单独拨回来。
+ */
+.prose .code-block-header,
+.prose .code-header-title,
+.prose .code-header-caption,
+.prose .admonition-title,
+.prose .admonition-legend {
+  font-family: var(--font-sans);
+  letter-spacing: 0.02em;
+}
+
+.prose .code-block-header {
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+
+.prose .admonition-title {
+  font-size: 0.86em;
+  font-weight: 620;
+  color: var(--ink-soft);
+}

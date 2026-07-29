@@ -1,0 +1,365 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import FacetView from './components/FacetView.vue'
+import FocusView from './components/FocusView.vue'
+import ItemPanel from './components/ItemPanel.vue'
+import OutlineRail from './components/OutlineRail.vue'
+import ReaderView from './components/ReaderView.vue'
+import SearchOverlay from './components/SearchOverlay.vue'
+import SettingsPopover from './components/SettingsPopover.vue'
+import ShortcutHelp from './components/ShortcutHelp.vue'
+import TopBar from './components/TopBar.vue'
+import { isMarkdownFile } from './platform/fileAdapter'
+import { docStructure, facets, isLoading, loadError, openBuiltin, openFile } from './state/useDocument'
+import {
+  firstUnsettled,
+  progressOf,
+  setAllCollapsed,
+  setCollapsed,
+  setStatus,
+  toggleCollapse,
+} from './state/useReadState'
+import { prefs } from './state/usePrefs'
+import {
+  activeFacet,
+  closeOverlays,
+  cursorId,
+  focusMode,
+  helpOpen,
+  navigableSections,
+  scrollToSection,
+  searchOpen,
+  settingsOpen,
+  topSectionOf,
+} from './state/useUi'
+
+const fileInput = ref<HTMLInputElement | null>(null)
+const dragging = ref(false)
+
+const sections = computed(() => docStructure.value?.sections ?? [])
+const navigable = computed(() => navigableSections(sections.value))
+
+/* ------------------------------------------------------------------
+ * 载入
+ * ------------------------------------------------------------------ */
+
+onMounted(() => {
+  void openBuiltin()
+})
+
+// 打开文档后定位到第一个未处理的节——这就是「继续上次」。
+// 全新的文档不跳转，让人先看到标题与引言。
+watch(docStructure, (structure) => {
+  if (!structure) return
+  const progress = progressOf(structure.sections)
+  const next = firstUnsettled(structure.sections)
+  cursorId.value = next?.id ?? structure.sections[0]?.id ?? null
+  if (progress.settled > 0 && next) {
+    requestAnimationFrame(() => scrollToSection(next.id, 'auto'))
+  }
+})
+
+function pickFile() {
+  fileInput.value?.click()
+}
+
+async function onFileChosen(event: Event) {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (file) await openFile(file)
+  ;(event.target as HTMLInputElement).value = ''
+}
+
+function onDragOver(event: DragEvent) {
+  event.preventDefault()
+  dragging.value = true
+}
+
+function onDragLeave(event: DragEvent) {
+  if (event.currentTarget === event.target) dragging.value = false
+}
+
+async function onDrop(event: DragEvent) {
+  event.preventDefault()
+  dragging.value = false
+  const file = event.dataTransfer?.files?.[0]
+  if (file && isMarkdownFile(file)) await openFile(file)
+}
+
+/* ------------------------------------------------------------------
+ * 键盘
+ * ------------------------------------------------------------------ */
+
+function moveCursor(delta: number) {
+  const list = navigable.value
+  if (!list.length) return
+  const index = list.findIndex((s) => s.id === cursorId.value)
+  const next = list[Math.min(Math.max(index + delta, 0), list.length - 1)] ?? list[0]
+  cursorId.value = next.id
+  scrollToSection(next.id)
+}
+
+function jumpToUnread() {
+  const next = firstUnsettled(sections.value)
+  if (next) {
+    cursorId.value = next.id
+    scrollToSection(next.id)
+  }
+}
+
+function markCursor(status: 'read' | 'skipped') {
+  if (!cursorId.value) return
+  setStatus(cursorId.value, status)
+  // 处理完当前节自动前进，这样连续标记不用来回按方向键
+  const list = navigable.value
+  const index = list.findIndex((s) => s.id === cursorId.value)
+  const next = list[index + 1]
+  if (next) {
+    cursorId.value = next.id
+    scrollToSection(next.id)
+  }
+}
+
+function enterFocus() {
+  const top = topSectionOf(sections.value, cursorId.value)
+  if (!top) return
+  cursorId.value = top.id
+  activeFacet.value = null
+  focusMode.value = true
+}
+
+function moveFocus(delta: number) {
+  const list = sections.value
+  const at = list.findIndex((s) => s.id === cursorId.value)
+  const next = list[at + delta]
+  if (next) {
+    cursorId.value = next.id
+    document.querySelector('.focus-scroll')?.scrollTo({ top: 0 })
+  }
+}
+
+function settleFocus(next: 'read' | 'skipped') {
+  if (!cursorId.value) return
+  setStatus(cursorId.value, next)
+  const list = sections.value
+  const at = list.findIndex((s) => s.id === cursorId.value)
+  if (at + 1 < list.length) moveFocus(1)
+  else focusMode.value = false
+}
+
+function cycleFacet() {
+  if (!facets.value.length) return
+  const index = facets.value.findIndex((f) => f.key === activeFacet.value)
+  activeFacet.value = index + 1 >= facets.value.length ? null : facets.value[index + 1].key
+}
+
+function onKeydown(event: KeyboardEvent) {
+  const target = event.target as HTMLElement | null
+  const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+
+  if (event.key === 'Escape') {
+    if (searchOpen.value || helpOpen.value || settingsOpen.value) closeOverlays()
+    else if (focusMode.value) focusMode.value = false
+    else if (activeFacet.value) activeFacet.value = null
+    return
+  }
+
+  if (typing || event.metaKey || event.ctrlKey || event.altKey) return
+  if (searchOpen.value || helpOpen.value) return
+
+  const structure = docStructure.value
+
+  // 专注模式有自己的一套键：导航以顶层节为单位，标记后自动前进
+  if (focusMode.value) {
+    switch (event.key) {
+      case 'j':
+      case 'n':
+        event.preventDefault()
+        moveFocus(1)
+        break
+      case 'k':
+      case 'p':
+        event.preventDefault()
+        moveFocus(-1)
+        break
+      case 'x':
+        event.preventDefault()
+        settleFocus('read')
+        break
+      case 's':
+        event.preventDefault()
+        settleFocus('skipped')
+        break
+      case 't':
+        prefs.theme = prefs.theme === 'paper' ? 'dark' : 'paper'
+        break
+      case '?':
+        event.preventDefault()
+        helpOpen.value = true
+        break
+    }
+    return
+  }
+
+  switch (event.key) {
+    case 'j':
+      event.preventDefault()
+      moveCursor(1)
+      break
+    case 'k':
+      event.preventDefault()
+      moveCursor(-1)
+      break
+    case 'n':
+      event.preventDefault()
+      jumpToUnread()
+      break
+    case ' ':
+      if (cursorId.value) {
+        event.preventDefault()
+        toggleCollapse(cursorId.value)
+      }
+      break
+    case 'x':
+      event.preventDefault()
+      markCursor('read')
+      break
+    case 's':
+      event.preventDefault()
+      markCursor('skipped')
+      break
+    case 'e':
+      if (structure) setAllCollapsed(structure.flat, structure.sections, false)
+      break
+    case 'c':
+      if (structure) setAllCollapsed(structure.flat, structure.sections, true)
+      break
+    case 'o':
+      prefs.outlineVisible = !prefs.outlineVisible
+      break
+    case 'l':
+      prefs.panelVisible = !prefs.panelVisible
+      break
+    case 'f':
+      event.preventDefault()
+      cycleFacet()
+      break
+    case 'Enter':
+      event.preventDefault()
+      enterFocus()
+      break
+    case 't':
+      prefs.theme = prefs.theme === 'paper' ? 'dark' : 'paper'
+      break
+    case '/':
+      event.preventDefault()
+      searchOpen.value = true
+      break
+    case '?':
+      event.preventDefault()
+      helpOpen.value = true
+      break
+    case 'g':
+      document.querySelector('.reader')?.scrollTo({ top: 0, behavior: 'smooth' })
+      cursorId.value = sections.value[0]?.id ?? null
+      break
+    case 'G': {
+      const last = sections.value[sections.value.length - 1]
+      if (last) {
+        cursorId.value = last.id
+        scrollToSection(last.id)
+      }
+      break
+    }
+    default: {
+      if (/^[1-9]$/.test(event.key)) {
+        const section = sections.value[Number(event.key) - 1]
+        if (section) {
+          cursorId.value = section.id
+          setCollapsed(section.id, false)
+          scrollToSection(section.id)
+        }
+      }
+    }
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+</script>
+
+<template>
+  <div class="app" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
+    <!-- 专注模式不渲染顶栏：分面芯片与工具按钮在此刻全是干扰，
+         退出、位置、进度已经由 FocusView 自己的那条细栏承担 -->
+    <TopBar v-if="!focusMode" @open-file="pickFile" />
+
+    <div
+      class="app-body"
+      :data-rail="prefs.outlineVisible && !focusMode ? 'shown' : 'hidden'"
+      :data-panel="prefs.panelVisible && !focusMode ? 'shown' : 'hidden'"
+    >
+      <OutlineRail v-show="prefs.outlineVisible && !focusMode" />
+
+      <main class="app-main">
+        <p v-if="loadError" class="state-message">载入失败：{{ loadError }}</p>
+        <p v-else-if="isLoading && !docStructure" class="state-message meta">正在解析…</p>
+        <FocusView v-else-if="focusMode" />
+        <FacetView v-else-if="activeFacet" />
+        <ReaderView v-else />
+      </main>
+
+      <ItemPanel v-show="prefs.panelVisible && !focusMode" />
+    </div>
+
+    <SearchOverlay />
+    <ShortcutHelp />
+    <SettingsPopover />
+
+    <div v-if="dragging" class="drop-hint">
+      <div class="drop-card">松开以打开这份 Markdown</div>
+    </div>
+
+    <input
+      ref="fileInput"
+      type="file"
+      accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown"
+      class="sr-only"
+      @change="onFileChosen"
+    />
+  </div>
+</template>
+
+<style scoped>
+.app-main {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.state-message {
+  padding: 40px;
+  text-align: center;
+}
+
+.drop-hint {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.drop-card {
+  padding: 22px 34px;
+  border: 2px dashed var(--accent-soft);
+  border-radius: var(--radius-lg);
+  background: var(--paper-raised);
+  font-family: var(--font-serif);
+  font-size: 16px;
+  color: var(--accent);
+  box-shadow: var(--shadow-md);
+}
+</style>

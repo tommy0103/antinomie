@@ -1,0 +1,36 @@
+import { createApp, watchEffect } from 'vue'
+import App from './App.vue'
+import { vAutospace } from './directives/vAutospace'
+import { MEASURE_CH, prefs } from './state/usePrefs'
+
+import 'markstream-vue/index.css'
+import './styles/theme.css'
+import './styles/base.css'
+import './styles/typography.css'
+import './styles/markstream-overrides.css'
+import './styles/app.css'
+
+/** 把偏好投射到根元素，样式表通过属性选择器与自定义属性消费它们 */
+function bindPrefsToRoot(): void {
+  const root = document.documentElement
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
+
+  const resolveTheme = () => (prefs.theme === 'auto' ? (media.matches ? 'dark' : 'paper') : prefs.theme)
+
+  watchEffect(() => {
+    root.dataset.theme = resolveTheme()
+    root.dataset.codeWrap = prefs.codeWrap ? 'on' : 'off'
+    root.dataset.autospace = prefs.autospace ? 'on' : 'off'
+    root.dataset.linebreaks = prefs.preserveLineBreaks ? 'preserve' : 'collapse'
+    root.style.setProperty('--font-scale', String(prefs.fontScale))
+    root.style.setProperty('--measure', `${MEASURE_CH[prefs.measure]}em`)
+  })
+
+  media.addEventListener('change', () => {
+    if (prefs.theme === 'auto') root.dataset.theme = resolveTheme()
+  })
+}
+
+bindPrefsToRoot()
+
+createApp(App).directive('autospace', vAutospace).mount('#app')

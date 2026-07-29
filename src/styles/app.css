@@ -1,0 +1,16 @@
+/*
+ * 应用级的零散样式。组件各自的样式写在 SFC 的 <style scoped> 里，
+ * 这里只放跨组件共享、或者必须穿透 scoped 的少数几条。
+ */
+
+/* 主视图的滚动容器由 ReaderView / FacetView 各自定义，这里统一它们的
+   滚动条留白，避免内容贴着右边缘 */
+.reader {
+  scroll-padding-top: calc(var(--topbar-height) + 14px);
+}
+
+/* 载入状态与空态 */
+.state-message {
+  color: var(--ink-faint);
+  font-family: var(--font-serif);
+}

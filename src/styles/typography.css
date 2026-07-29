@@ -1,0 +1,387 @@
+/*
+ * 排版基座。
+ *
+ * 这是砍掉编辑功能之后，省下的预算该花的地方。下面每一条都是现有 markdown
+ * 渲染器普遍糊弄、而长时间阅读又确实会疼的地方。
+ */
+
+/* ------------------------------------------------------------------
+ * 1. 中西混排的字号校准
+ *
+ * 混排最丑的来源不是字体不好看，而是中西字体的 metrics 不一致：同一个
+ * font-size 下，汉字撑满字身框而拉丁小写只占 x-height，结果汉字显得又大又重，
+ * 一行里明显分成两种大小，基线也跟着抖。
+ *
+ * 解法是给 CJK 单独开一个 @font-face，用 unicode-range 限定作用范围，
+ * 再用 size-adjust 把它按比例缩到与西文视觉等大。这条 CSS 是本文件里
+ * 最不起眼、也最能拉开差距的一条。
+ * ------------------------------------------------------------------ */
+
+@font-face {
+  font-family: 'AntinomieCJKSerif';
+  src:
+    local('Songti SC'), local('SongtiSC'), local('STSong'),
+    local('Source Han Serif SC'), local('Noto Serif CJK SC'),
+    local('Hiragino Mincho ProN'), local('SimSun');
+  unicode-range:
+    U+2E80-2EFF, U+3000-303F, U+3040-30FF, U+3190-319F, U+31F0-31FF,
+    U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F,
+    U+FF00-FFEF, U+20000-2A6DF;
+  size-adjust: 94%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AntinomieCJKSans';
+  src:
+    local('PingFang SC'), local('Hiragino Sans GB'),
+    local('Source Han Sans SC'), local('Noto Sans CJK SC'), local('Microsoft YaHei');
+  unicode-range:
+    U+2E80-2EFF, U+3000-303F, U+3040-30FF, U+3190-319F, U+31F0-31FF,
+    U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F,
+    U+FF00-FFEF, U+20000-2A6DF;
+  size-adjust: 96%;
+  font-display: swap;
+}
+
+/* 代码里的汉字同样要压一档，否则等宽块里中文会顶破行高 */
+@font-face {
+  font-family: 'AntinomieCJKMono';
+  src: local('PingFang SC'), local('Hiragino Sans GB'), local('Microsoft YaHei');
+  unicode-range: U+2E80-2EFF, U+3000-303F, U+3040-30FF, U+3200-33FF, U+3400-4DBF,
+    U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+  size-adjust: 90%;
+  font-display: swap;
+}
+
+:root {
+  /* CJK 字族放在最前：它只覆盖 unicode-range 内的字符，拉丁字符会自动落到后面 */
+  --font-serif: 'AntinomieCJKSerif', ui-serif, 'Iowan Old Style', Charter, Palatino,
+    'Times New Roman', Georgia, serif;
+  --font-sans: 'AntinomieCJKSans', ui-sans-serif, -apple-system, 'Segoe UI', Inter,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'AntinomieCJKMono', ui-monospace, 'SF Mono', 'JetBrains Mono',
+    'Cascadia Code', Menlo, Consolas, monospace;
+
+  /*
+   * 正文字号与行高。行高对中文要比西文宽——汉字没有升降部，字身框排满，
+   * 1.5 在中文里就已经显得挤。
+   */
+  --size-body: calc(17px * var(--font-scale, 1));
+  --leading-body: 1.85;
+
+  /* 行宽。用 em 而不是 ch：ch 在中西混排里量的是「0」的宽度，对汉字没有意义。 */
+  --measure: 38em;
+}
+
+/* ------------------------------------------------------------------
+ * 2. 正文容器
+ * ------------------------------------------------------------------ */
+
+.prose {
+  font-family: var(--font-serif);
+  font-size: var(--size-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+
+  /* 避头尾：不让标点跑到行首 */
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: anywhere;
+
+  /* 标点悬挂与全角标点挤压。均为渐进增强，不支持时无害降级。 */
+  hanging-punctuation: allow-end;
+  text-spacing-trim: trim-start;
+
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.prose > .markdown-renderer,
+.prose .measure {
+  max-width: var(--measure);
+}
+
+/* ------------------------------------------------------------------
+ * 3. 标题节奏
+ *
+ * 关键一条：上下留白必须不对称。标题属于它下面的内容，不属于上面的。
+ * 几乎所有默认样式给的是对称留白，结果层级读不出来——这是「明明有大纲却仍然
+ * 迷路」的主要成因之一。
+ * ------------------------------------------------------------------ */
+
+.prose :is(h1, h2, h3, h4, h5, h6),
+.prose .heading-node {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  text-wrap: pretty;
+  letter-spacing: 0.01em;
+}
+
+.prose .heading-1 { font-size: 1.6em; margin: 2.2em 0 0.7em; }
+.prose .heading-2 { font-size: 1.34em; margin: 2em 0 0.62em; }
+.prose .heading-3 { font-size: 1.13em; margin: 1.7em 0 0.5em; }
+.prose .heading-4 { font-size: 1em; margin: 1.5em 0 0.42em; color: var(--ink-soft); }
+.prose .heading-5,
+.prose .heading-6 {
+  font-size: 0.94em;
+  margin: 1.4em 0 0.4em;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+}
+
+.prose > .markdown-renderer > :first-child,
+.prose .heading-node:first-child {
+  margin-top: 0;
+}
+
+/* ------------------------------------------------------------------
+ * 4. 段落与列表
+ * ------------------------------------------------------------------ */
+
+.prose p,
+.prose .paragraph-node {
+  margin: 0 0 1.05em;
+  max-width: var(--measure);
+}
+
+.prose :is(ul, ol),
+.prose .list-node {
+  margin: 0 0 1.05em;
+  padding-left: 1.5em;
+  max-width: var(--measure);
+}
+
+.prose :is(ul, ol) :is(ul, ol) {
+  margin: 0.35em 0 0.35em;
+}
+
+.prose li {
+  margin: 0 0 0.42em;
+}
+
+.prose li::marker {
+  color: var(--ink-ghost);
+}
+
+/* 嵌套列表的标记轮换，避免三层全是实心点 */
+.prose ul { list-style-type: disc; }
+.prose ul ul { list-style-type: circle; }
+.prose ul ul ul { list-style-type: square; }
+
+.prose strong { font-weight: 650; color: var(--ink); }
+.prose em { font-style: italic; }
+
+/* ------------------------------------------------------------------
+ * 5. 链接
+ *
+ * 密集文档里，蓝色下划线链接会把版面打成筛子，严重打断阅读节奏。
+ * 这里改成与正文同色 + 极细下划线，只在悬停时才强调。
+ * ------------------------------------------------------------------ */
+
+.prose a,
+.prose .link-node {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-soft);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: color 0.12s ease, text-decoration-color 0.12s ease;
+}
+
+.prose a:hover,
+.prose .link-node:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+/* ------------------------------------------------------------------
+ * 6. 代码
+ *
+ * agent 产出里代码块占比极高，而且常常很长很宽。默认折行，避免横向滚动
+ * 打断阅读；需要时可在设置里关掉。
+ * ------------------------------------------------------------------ */
+
+.prose :is(code, kbd, samp) {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.prose :not(pre) > code {
+  background: var(--paper-sunken);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 0.1em 0.34em;
+  color: var(--ink);
+  /* 行内代码不参与折行，否则 `max_retries` 会在中间断开 */
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
+.prose pre,
+.prose .code-block-container {
+  max-width: 100%;
+  margin: 0 0 1.2em;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.prose pre {
+  background: var(--paper-sunken);
+  border: 1px solid var(--rule);
+  padding: 0.9em 1.05em;
+  /* pre 自己也要指定字族：它不会从 .prose 的衬线继承出等宽来，
+     而浏览器的 UA 默认值是通用 monospace，中文会掉到系统兜底字体上 */
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  line-height: 1.65;
+  overflow-x: auto;
+  color: var(--ink);
+}
+
+.prose pre code {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+}
+
+:root[data-code-wrap='on'] .prose pre,
+:root[data-code-wrap='on'] .prose pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:root[data-code-wrap='off'] .prose pre {
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* ------------------------------------------------------------------
+ * 7. 表格
+ *
+ * 最被忽视的一块。宽表在几乎所有渲染器里都会破版或者带着整页横滚。
+ * 这里给表格一个独立的滚动容器，并让表头吸顶。
+ * ------------------------------------------------------------------ */
+
+.prose .table-node-wrapper,
+.prose .table-wrap {
+  max-width: 100%;
+  margin: 0 0 1.2em;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+}
+
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: 0.87em;
+  line-height: 1.6;
+}
+
+.prose :is(th, td) {
+  padding: 0.5em 0.85em;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper-sunken);
+  font-weight: 620;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  border-bottom-color: var(--rule-strong);
+}
+
+.prose tbody tr:last-child :is(th, td) {
+  border-bottom: none;
+}
+
+.prose td:has(> :only-child:is(code)) {
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------
+ * 8. 引用与提示块
+ * ------------------------------------------------------------------ */
+
+.prose blockquote,
+.prose .blockquote {
+  margin: 0 0 1.1em;
+  padding: 0.1em 0 0.1em 1.1em;
+  border-left: 2px solid var(--rule-strong);
+  color: var(--ink-soft);
+  max-width: var(--measure);
+}
+
+.prose blockquote > :last-child { margin-bottom: 0; }
+
+.prose .admonition {
+  margin: 0 0 1.2em;
+  border: 1px solid var(--rule);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  padding: 0.85em 1em;
+}
+
+/* ------------------------------------------------------------------
+ * 9. 其余块级元素
+ * ------------------------------------------------------------------ */
+
+.prose hr {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 2em 0;
+}
+
+.prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.prose mark {
+  background: var(--mark);
+  color: var(--mark-ink);
+  padding: 0.05em 0.12em;
+  border-radius: 2px;
+}
+
+/* 搜索命中高亮 */
+.prose .hit {
+  background: var(--mark);
+  color: var(--mark-ink);
+  border-radius: 2px;
+}
+
+/* ------------------------------------------------------------------
+ * 10. 中英文之间的间距
+ *
+ * 由 v-autospace 指令插入的空元素撑开。用 margin 而不是真的空格字符，
+ * 是为了不污染复制出来的文本——只读阅读器不该悄悄改写原文。
+ * ------------------------------------------------------------------ */
+
+.hws {
+  display: inline;
+  margin-left: 0.14em;
+}
+
+:root[data-autospace='off'] .hws {
+  margin-left: 0;
+}
+

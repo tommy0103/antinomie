@@ -1,0 +1,256 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-text-size-adjust: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+input {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--mark);
+  color: var(--mark-ink);
+}
+
+/*
+ * 焦点环。浏览器默认是蓝色，在纸感主题里是唯一一处刺眼的颜色。
+ * 只在键盘操作时显示（:focus-visible），鼠标点击不出现。
+ */
+:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* 滚动条：纸感界面里默认滚动条太抢眼 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--rule-strong);
+  border: 3px solid var(--paper);
+  border-radius: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+ * 应用外壳
+ * ------------------------------------------------------------------ */
+
+.app {
+  display: grid;
+  /* auto 而不是固定高度：专注模式下顶栏整个不渲染，这一行应当塌成 0 */
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+}
+
+/*
+ * 与列布局同一类的坑：被移除的 grid item 会让后面的项整体前移一格。
+ * 这里显式指定行，专注模式下顶栏消失时正文不会被挤进第一行。
+ */
+.app > .topbar {
+  grid-row: 1;
+}
+
+.app > .app-body {
+  grid-row: 2;
+}
+
+.app-body {
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr) 0;
+  min-height: 0;
+  transition: grid-template-columns 0.18s ease;
+}
+
+/*
+ * 显式指定列，不依赖自动放置。
+ *
+ * 侧栏用 v-show 隐藏，也就是 display:none——而 display:none 的 grid item 会
+ * 完全退出自动放置，导致后面的项整体左移一列。收起大纲时正文会被挤进 0 宽的
+ * 第一列然后彻底消失。
+ */
+.app-body > .rail {
+  grid-column: 1;
+}
+
+.app-body > .app-main {
+  grid-column: 2;
+}
+
+.app-body > .panel {
+  grid-column: 3;
+}
+
+.app-body[data-rail='hidden'] {
+  grid-template-columns: 0 minmax(0, 1fr) 0;
+}
+
+.app-body[data-panel='shown'] {
+  grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--panel-width);
+}
+
+.app-body[data-rail='hidden'][data-panel='shown'] {
+  grid-template-columns: 0 minmax(0, 1fr) var(--panel-width);
+}
+
+@media (max-width: 1180px) {
+  .app-body,
+  .app-body[data-panel='shown'] {
+    grid-template-columns: var(--rail-width) minmax(0, 1fr) 0;
+  }
+}
+
+@media (max-width: 860px) {
+  .app-body,
+  .app-body[data-rail='hidden'],
+  .app-body[data-panel='shown'] {
+    grid-template-columns: 0 minmax(0, 1fr) 0;
+  }
+}
+
+/* ------------------------------------------------------------------
+ * 通用小部件
+ * ------------------------------------------------------------------ */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 25px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  background: var(--paper-raised);
+  color: var(--ink-soft);
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.chip:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink);
+}
+
+.chip[data-active='true'] {
+  background: var(--accent-wash);
+  border-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-faint);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.icon-button:hover {
+  background: var(--paper-sunken);
+  color: var(--ink);
+}
+
+.icon-button[data-active='true'] {
+  color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.meta {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 1px 5px;
+  border: 1px solid var(--rule-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--paper-raised);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: color-mix(in srgb, var(--paper-sunken) 72%, transparent);
+  backdrop-filter: blur(3px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh 20px 20px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

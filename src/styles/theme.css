@@ -1,0 +1,112 @@
+/*
+ * 纸感主题。
+ *
+ * 色值以 HSL 三元组为单一来源（`38 44% 96%` 这样的裸值，不带 hsl() 包装）。
+ * 这么写有两个理由：
+ *   1. 我们自己的变量由它派生
+ *   2. markstream 的色彩 token 也是 shadcn 风格的裸三元组（用法是
+ *      `hsl(var(--ms-foreground) / .75)`），可以直接喂给它
+ * 单一来源，避免两套色值各改各的、慢慢漂开。
+ *
+ * 两条纪律：
+ *   1. 不用纯黑与纯白。屏幕上的纯黑在浅底上对比过硬，长时间读会累；
+ *      纯白底则偏冷偏亮。这里统一用暖调的墨色与米白。
+ *   2. 暗色不是把浅色反相。冷灰的暗色配衬线字会显得廉价，这里的暗色是「暗纸」——
+ *      色相仍偏暖，只是明度反转。
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ---- 单一来源：HSL 三元组 ---- */
+  --h-paper: 38 44% 96.5%;
+  --h-raised: 40 100% 98.8%;
+  --h-sunken: 39 35% 92.2%;
+
+  --h-ink: 38 12.5% 12.5%;
+  --h-ink-soft: 32 8.2% 31.2%;
+  --h-ink-faint: 35 7.7% 51.6%;
+  --h-ink-ghost: 35 12.6% 65.9%;
+
+  --h-rule: 38 26% 85.7%;
+  --h-rule-strong: 37 22.4% 77.3%;
+
+  /* 强调：低饱和的墨褐，避免蓝色链接把版面打花 */
+  --h-accent: 23 48.4% 36.5%;
+  --h-accent-soft: 26 32.5% 50%;
+  --h-accent-wash: 31 42.9% 90.4%;
+
+  --h-read: 109 17.9% 40.6%;
+  --h-mark: 42 75.3% 84.1%;
+  --h-mark-ink: 41 52.6% 19%;
+  --h-star: 36 52.1% 47.5%;
+  --h-danger: 12 48% 47%;
+
+  /* ---- 派生 ---- */
+  --paper: hsl(var(--h-paper));
+  --paper-raised: hsl(var(--h-raised));
+  --paper-sunken: hsl(var(--h-sunken));
+
+  --ink: hsl(var(--h-ink));
+  --ink-soft: hsl(var(--h-ink-soft));
+  --ink-faint: hsl(var(--h-ink-faint));
+  --ink-ghost: hsl(var(--h-ink-ghost));
+
+  --rule: hsl(var(--h-rule));
+  --rule-strong: hsl(var(--h-rule-strong));
+
+  --accent: hsl(var(--h-accent));
+  --accent-soft: hsl(var(--h-accent-soft));
+  --accent-wash: hsl(var(--h-accent-wash));
+
+  --read: hsl(var(--h-read));
+  --read-wash: hsl(var(--h-read) / 12%);
+  --skipped: hsl(var(--h-ink-faint));
+  --skipped-wash: hsl(var(--h-ink-faint) / 12%);
+  --mark: hsl(var(--h-mark));
+  --mark-ink: hsl(var(--h-mark-ink));
+  --star: hsl(var(--h-star));
+  --danger: hsl(var(--h-danger));
+
+  --shadow-sm: 0 1px 2px hsl(var(--h-ink) / 6%);
+  --shadow-md: 0 4px 16px -4px hsl(var(--h-ink) / 12%);
+  --shadow-lg: 0 16px 48px -12px hsl(var(--h-ink) / 20%);
+
+  --radius-sm: 3px;
+  --radius: 6px;
+  --radius-lg: 10px;
+
+  --rail-width: 264px;
+  --panel-width: 340px;
+  --topbar-height: 46px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --h-paper: 45 9.5% 8.2%;
+  --h-raised: 40 10.7% 11%;
+  --h-sunken: 30 5.9% 6.7%;
+
+  --h-ink: 39 27% 87.6%;
+  --h-ink-soft: 37 11% 62.5%;
+  --h-ink-faint: 36 8.8% 44.3%;
+  --h-ink-ghost: 33 11.5% 30.6%;
+
+  --h-rule: 36 12.2% 16.1%;
+  --h-rule-strong: 36 12.8% 22.9%;
+
+  --h-accent: 28 51.5% 62%;
+  --h-accent-soft: 27 39.3% 54.1%;
+  --h-accent-wash: 28 21.7% 13.5%;
+
+  --h-read: 104 19.1% 57.8%;
+  --h-mark: 40 38.7% 21.8%;
+  --h-mark-ink: 43 66.7% 82.4%;
+  --h-star: 36 58.1% 58.8%;
+  --h-danger: 12 52% 60%;
+
+  --shadow-sm: 0 1px 2px hsl(0 0% 0% / 30%);
+  --shadow-md: 0 4px 16px -4px hsl(0 0% 0% / 45%);
+  --shadow-lg: 0 16px 48px -12px hsl(0 0% 0% / 60%);
+}

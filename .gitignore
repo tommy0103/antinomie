@@ -1,0 +1,7 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# Lody 会话附件：可能包含私人/保密文档，不要提交
+.lody/
