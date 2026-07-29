@@ -87,10 +87,15 @@ function adopt(next: LoadedDocument): void {
   error.value = null
 }
 
-export async function openBuiltin(): Promise<void> {
+/** Which bundled sample is currently shown; null once a user file is loaded */
+const builtinId = ref<string | null>(null)
+export const activeBuiltin = computed(() => builtinId.value)
+
+export async function openBuiltin(id?: string): Promise<void> {
   loading.value = true
   try {
-    adopt(await fileAdapter.loadBuiltin())
+    adopt(await fileAdapter.loadBuiltin(id))
+    builtinId.value = id ?? 'list'
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   } finally {
@@ -102,6 +107,7 @@ export async function openFile(file: File): Promise<void> {
   loading.value = true
   try {
     adopt(await fileAdapter.loadFromFile(file))
+    builtinId.value = null
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   } finally {

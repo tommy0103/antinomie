@@ -1,9 +1,18 @@
 # Antinomie
 
-A read-only Markdown reader prototype.
+**A demo, not a product.** It argues one position about what a markdown reader
+should be, and it is deployable so the argument can be tried rather than read.
 
-One claim: **collapsed by default. The outline is the document, and the prose is
-a drawer you open on demand.**
+The position: **a markdown reader should assemble itself around the document's
+shape.** A reference list and a design document want genuinely different readers,
+and one binary can be both — deciding from structure alone, with no model calls.
+
+Two samples ship with it. Switch between them and watch the chrome rearrange:
+facet chips appear and vanish, per-section marks appear and vanish, `§N` becomes
+clickable. That rearrangement is the whole argument. Or drop in your own `.md`.
+
+Everything below is what came out of building it — including the half of the
+features that were removed again.
 
 ![Left: markstream's default rendering. Right: Antinomie](docs/comparison.png)
 
@@ -73,13 +82,23 @@ deterministic, offline.
 ```bash
 pnpm install
 pnpm dev      # http://127.0.0.1:5180
+pnpm build    # static output in dist/, deployable anywhere
 ```
 
-Starts with the bundled sample (`src/assets/sample-writing-a-language.md`, a
-public reading list on compilers and language implementation — the content is in
-Chinese, which is also what the CJK typography work is calibrated against). Drop
-a `.md` on the window to switch documents; reading state is keyed by filename in
-localStorage.
+Two bundled samples, switchable from the top bar:
+
+| Sample | Shape | What it exercises |
+|---|---|---|
+| `sample-writing-a-language.md` | reference | 3 repeated fields, 66 checkable items, 19 collapsible sections |
+| `sample-antinomie-design.md` | prose | 4 defined terms, 5 cross-references, no marks and no checklist |
+
+The second is this project's own design record, so reading it is also how you
+find out how the thing works. Both are in Chinese, which is not incidental: the
+CJK typography work (optical size calibration, kinsoku, CJK-Latin spacing) is
+calibrated against them, and the UI is Chinese to match.
+
+Drop a `.md` on the window, or use the top-bar button, to read your own. Reading
+state is keyed by filename in localStorage.
 
 `http://127.0.0.1:5180/plain.html` is the **control page**: the same document
 rendered bare by markstream with only its own styles. It is the left half of the
@@ -178,6 +197,11 @@ required.
 ![Inline expansion: the target spliced into where you are reading](docs/inline-expand.png)
 
 ## Boundaries
+
+**This is a demo.** It is deployed so the position can be tried in ten seconds,
+not so it can be used daily. A browser cannot see a file's real path, so there is
+no reload-on-change, no file association, and links between documents do not
+open. Using it on real work would want a desktop shell, and that has not been built.
 
 No editing. No model calls. No multi-document library.
 

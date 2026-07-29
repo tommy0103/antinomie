@@ -1,4 +1,5 @@
-import sampleRaw from '../assets/sample-writing-a-language.md?raw'
+import designRaw from '../assets/sample-antinomie-design.md?raw'
+import listRaw from '../assets/sample-writing-a-language.md?raw'
 
 /**
  * File-loading abstraction.
@@ -19,20 +20,56 @@ export interface LoadedDocument {
 }
 
 export interface FileAdapter {
-  loadBuiltin(): Promise<LoadedDocument>
+  loadBuiltin(id?: string): Promise<LoadedDocument>
   loadFromFile(file: File): Promise<LoadedDocument>
   loadFromText(text: string, name?: string): Promise<LoadedDocument>
   /** Whether file changes can be watched. Always false in the browser. */
   readonly canWatch: boolean
 }
 
-export const BUILTIN_NAME = 'writing-a-language.md'
+/**
+ * The bundled samples.
+ *
+ * There have to be at least two, and they have to be of different shapes. The
+ * whole claim is "a different reader per document shape" — with only one sample
+ * a visitor sees a single arrangement and reads it as just another folding view.
+ * Switching between these two is the argument.
+ */
+export interface BuiltinSample {
+  id: string
+  name: string
+  /** Shown on the switcher chip */
+  label: string
+  /** One line on what makes this document the shape it is */
+  note: string
+  raw: string
+}
+
+export const BUILTIN_SAMPLES: BuiltinSample[] = [
+  {
+    id: 'list',
+    name: 'writing-a-language.md',
+    label: '参考清单',
+    note: '19 节书单 · 重复 schema · 逐条勾选',
+    raw: listRaw,
+  },
+  {
+    id: 'design',
+    name: 'antinomie-design.md',
+    label: '设计文档',
+    note: '本项目的设计记录 · §N 交叉引用 · 自定义术语',
+    raw: designRaw,
+  },
+]
+
+export const BUILTIN_NAME = BUILTIN_SAMPLES[0].name
 
 export const browserFileAdapter: FileAdapter = {
   canWatch: false,
 
-  async loadBuiltin() {
-    return { name: BUILTIN_NAME, raw: sampleRaw, source: 'builtin' }
+  async loadBuiltin(id?: string) {
+    const sample = BUILTIN_SAMPLES.find((s) => s.id === id) ?? BUILTIN_SAMPLES[0]
+    return { name: sample.name, raw: sample.raw, source: 'builtin' as const }
   },
 
   async loadFromFile(file: File) {

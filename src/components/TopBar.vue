@@ -4,6 +4,7 @@ import { can, docStructure, document as loadedDoc, facets } from '../state/useDo
 import { furthestProgress, progressOf } from '../state/useReadState'
 import { prefs } from '../state/usePrefs'
 import { activeFacet, cursorId, focusMode, helpOpen, searchOpen, settingsOpen, topSectionOf } from '../state/useUi'
+import SampleSwitcher from './SampleSwitcher.vue'
 
 const emit = defineEmits<{ (e: 'open-file'): void; (e: 'reset'): void }>()
 
@@ -38,12 +39,11 @@ function enterFocus() {
         </svg>
       </button>
 
-      <button class="doc-name" :title="loadedDoc?.name" @click="emit('open-file')">
-        {{ loadedDoc?.name ?? '未打开文档' }}
-      </button>
+      <SampleSwitcher @open-file="emit('open-file')" />
     </div>
 
     <div class="topbar-center">
+      <span v-if="loadedDoc" class="doc-name meta" :title="loadedDoc.name">{{ loadedDoc.name }}</span>
       <!--
         Facet chips. Only appear for documents with a detected repeated schema —
         a document without one should not be given a row of meaningless buttons.
@@ -144,20 +144,14 @@ function enterFocus() {
 }
 
 .doc-name {
+  flex: none;
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--ink-faint);
-  padding: 3px 7px;
-  border-radius: var(--radius-sm);
-  max-width: 210px;
+  font-size: 11px;
+  max-width: 190px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.doc-name:hover {
-  background: var(--paper-sunken);
-  color: var(--ink);
+  opacity: 0.7;
 }
 
 .topbar-center {
