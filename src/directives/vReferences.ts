@@ -74,7 +74,7 @@ function makeRef(doc: Document, raw: string, target: string, resolved: boolean):
     el.setAttribute('role', 'button')
     el.setAttribute('tabindex', '0')
   } else {
-    el.title = `No section ${raw} in this document — possibly a reference missed during a refactor`
+    el.title = `文档里没有 ${raw} 这一节——可能是重构时漏改的引用`
   }
   return el
 }

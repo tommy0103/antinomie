@@ -28,7 +28,7 @@ function backToSection(id: string) {
       <header class="facet-head">
         <h1 class="facet-title">{{ facet.label }}</h1>
         <p class="facet-sub meta">
-          The whole document projected along this field · covering {{ facet.count }}/{{ docStructure?.sections.length ?? 0 }} sections
+          把全文按这一字段重新投影 · 覆盖 {{ facet.count }}/{{ docStructure?.sections.length ?? 0 }} 节
         </p>
       </header>
 
@@ -37,7 +37,7 @@ function backToSection(id: string) {
           :data-status="statusOf(slice.section.id)">
           <header class="slice-head">
             <button v-if="can('sectionMarks')" class="slice-status" :data-status="statusOf(slice.section.id)"
-              title="Mark this section" @click="cycleStatus(slice.section.id)">
+              title="标记这一节" @click="cycleStatus(slice.section.id)">
               <svg v-if="statusOf(slice.section.id) === 'read'" viewBox="0 0 16 16" width="10" height="10">
                 <path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" stroke-width="2.2"
                   stroke-linecap="round" stroke-linejoin="round" />
@@ -67,7 +67,7 @@ function backToSection(id: string) {
         when several sections simply do not have this column.
       -->
       <footer v-if="missing.length" class="facet-missing">
-        <p class="meta">{{ missing.length }} sections have no "{{ facet.label }}" and are not shown above:</p>
+        <p class="meta">以下 {{ missing.length }} 节没有「{{ facet.label }}」，未包含在上面：</p>
         <div class="missing-list">
           <button v-for="section in missing" :key="section.id" class="chip chip--mini"
             @click="backToSection(section.id)">

@@ -154,7 +154,7 @@ function currentEntry(): NavEntry {
   return {
     sectionId: here,
     scrollTop: activeScroller()?.scrollTop ?? 0,
-    label: at?.title ?? 'where you were',
+    label: at?.title ?? '原处',
   }
 }
 

@@ -205,7 +205,7 @@ export function buildCrossRefs(structure: DocumentStructure): CrossRefGraph {
         target,
         line: index,
         fromSectionId: from?.id ?? null,
-        fromSectionTitle: from?.title ?? '(preamble)',
+        fromSectionTitle: from?.title ?? '（引言）',
         toSectionId: to?.id ?? null,
         context,
       })

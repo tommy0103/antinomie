@@ -40,7 +40,7 @@ export const browserFileAdapter: FileAdapter = {
     return { name: file.name, raw, source: 'file' }
   },
 
-  async loadFromText(text: string, name = 'untitled.md') {
+  async loadFromText(text: string, name = '未命名文档.md') {
     return { name, raw: text, source: 'paste' }
   },
 }

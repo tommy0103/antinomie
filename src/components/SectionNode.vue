@@ -22,8 +22,8 @@ const hasChildren = computed(() => props.section.children.length > 0)
 const summary = computed(() => {
   const s = props.section.stats
   const bits = [formatReadingTime(s.readingMinutes), formatVolume(s)]
-  if (s.tables) bits.push(`${s.tables} tables`)
-  if (s.codeBlocks) bits.push(`${s.codeBlocks} code`)
+  if (s.tables) bits.push(`${s.tables} 表`)
+  if (s.codeBlocks) bits.push(`${s.codeBlocks} 代码块`)
   return bits
 })
 
@@ -55,7 +55,7 @@ function onCycleStatus(event: MouseEvent) {
         v-if="can('sectionMarks')"
         class="status-dot"
         :data-status="status"
-        :title="status === 'unread' ? 'Mark as read' : status === 'read' ? 'Mark as skipped' : 'Reset to unread'"
+        :title="status === 'unread' ? '标记为已读' : status === 'read' ? '标记为跳过' : '恢复为未读'"
         @click="onCycleStatus"
       >
         <svg v-if="status === 'read'" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
@@ -69,15 +69,15 @@ function onCycleStatus(event: MouseEvent) {
 
       <span class="section-title">
         <span class="section-title-text">{{ section.title }}</span>
-        <span v-if="section.marks.stars" class="stars" :title="`Priority ${section.marks.stars}`">
+        <span v-if="section.marks.stars" class="stars" :title="`优先级 ${section.marks.stars}`">
           <span v-for="n in section.marks.stars" :key="n">★</span>
         </span>
         <span v-if="section.marks.note" class="note">{{ section.marks.note }}</span>
-        <span v-if="section.marks.optional" class="tag-optional">optional</span>
+        <span v-if="section.marks.optional" class="tag-optional">选读</span>
       </span>
 
       <span class="section-meta meta">
-        <span v-if="hasChildren && collapsed" class="child-count">{{ section.children.length }} sub</span>
+        <span v-if="hasChildren && collapsed" class="child-count">{{ section.children.length }} 小节</span>
         <span v-for="bit in summary" :key="bit">{{ bit }}</span>
       </span>
 

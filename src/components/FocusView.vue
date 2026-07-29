@@ -57,12 +57,12 @@ defineExpose({ go, settle })
 <template>
   <div v-if="current" class="focus">
     <header class="focus-bar">
-      <button class="focus-exit" title="Back to outline (Esc)" @click="focusMode = false">
-        ← Outline
+      <button class="focus-exit" title="回到大纲 (Esc)" @click="focusMode = false">
+        ← 大纲
       </button>
 
       <div class="focus-pos meta">
-        {{ index + 1 }} / {{ sections.length }}
+        第 {{ index + 1 }} / {{ sections.length }} 节
         <span class="dot">·</span>
         {{ formatReadingTime(current.stats.readingMinutes) }}
         <span class="dot">·</span>
@@ -70,7 +70,7 @@ defineExpose({ go, settle })
       </div>
 
 
-      <div class="focus-track" :title="`${progress.settled}/${progress.total} handled`">
+      <div class="focus-track" :title="`已处理 ${progress.settled}/${progress.total}`">
         <span class="focus-fill" :style="{ width: `${progress.ratio * 100}%` }" />
       </div>
     </header>
@@ -103,22 +103,22 @@ defineExpose({ go, settle })
         <footer class="focus-end">
           <div v-if="can('sectionMarks')" class="focus-actions">
             <button class="act act--primary" @click="settle('read')">
-              Done
+              读完了
               <span class="act-key">x</span>
             </button>
             <button class="act" @click="settle('skipped')">
-              Skip
+              跳过
               <span class="act-key">s</span>
             </button>
           </div>
           <div v-else class="focus-actions">
             <button class="act act--primary" :disabled="index >= sections.length - 1" @click="go(1)">
-              Next section
+              下一节
               <span class="act-key">j</span>
             </button>
           </div>
           <p v-if="can('sectionMarks') && status !== 'unread'" class="meta focus-status">
-            Marked as {{ status === 'read' ? 'read' : 'skipped' }}
+            这一节已标记为{{ status === 'read' ? '已读' : '跳过' }}
           </p>
         </footer>
       </article>
@@ -126,11 +126,11 @@ defineExpose({ go, settle })
 
     <nav class="focus-nav">
       <button :disabled="index <= 0" @click="go(-1)">
-        <span class="kbd">k</span> Previous
+        <span class="kbd">k</span> 上一节
       </button>
-      <span class="focus-nav-title">{{ sections[index + 1]?.title ?? 'Last section' }}</span>
+      <span class="focus-nav-title">{{ sections[index + 1]?.title ?? '已是最后一节' }}</span>
       <button :disabled="index >= sections.length - 1" @click="go(1)">
-        Next <span class="kbd">j</span>
+        下一节 <span class="kbd">j</span>
       </button>
     </nav>
   </div>

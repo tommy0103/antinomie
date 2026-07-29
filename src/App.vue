@@ -336,8 +336,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <OutlineRail v-show="prefs.outlineVisible && !focusMode" />
 
       <main class="app-main">
-        <p v-if="loadError" class="state-message">Failed to load: {{ loadError }}</p>
-        <p v-else-if="isLoading && !docStructure" class="state-message meta">Parsing…</p>
+        <p v-if="loadError" class="state-message">载入失败：{{ loadError }}</p>
+        <p v-else-if="isLoading && !docStructure" class="state-message meta">正在解析…</p>
         <FocusView v-else-if="focusMode" />
         <FacetView v-else-if="activeFacet" />
         <ReaderView v-else />
@@ -355,7 +355,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <SettingsPopover />
 
     <div v-if="dragging" class="drop-hint">
-      <div class="drop-card">Drop to open this Markdown</div>
+      <div class="drop-card">松开以打开这份 Markdown</div>
     </div>
 
     <input

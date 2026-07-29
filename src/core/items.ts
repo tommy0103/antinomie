@@ -145,9 +145,9 @@ export function extractItems(structure: DocumentStructure): DocItem[] {
       kind: classify(bold[1], parts[0] ?? ''),
       line: i,
       parentId: deep?.id ?? null,
-      parentTitle: deep?.title ?? '(preamble)',
+      parentTitle: deep?.title ?? '（引言）',
       topSectionId: top?.id ?? null,
-      topSectionTitle: top?.title ?? '(preamble)',
+      topSectionTitle: top?.title ?? '（引言）',
     })
   }
 

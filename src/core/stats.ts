@@ -105,15 +105,15 @@ export function addStats(a: SectionStats, b: SectionStats): SectionStats {
 
 /** Reading-time label shown on a collapsed row */
 export function formatReadingTime(minutes: number): string {
-  if (minutes < 0.75) return '< 1 min'
-  if (minutes < 60) return `${Math.round(minutes)} min`
+  if (minutes < 0.75) return '< 1 分钟'
+  if (minutes < 60) return `${Math.round(minutes)} 分钟`
   const h = minutes / 60
-  return `${h < 10 ? h.toFixed(1) : Math.round(h)} h`
+  return `${h < 10 ? h.toFixed(1) : Math.round(h)} 小时`
 }
 
 /** Volume label shown on a collapsed row */
 export function formatVolume(stats: SectionStats): string {
   const total = stats.cjkChars + stats.latinWords
-  if (total < 1000) return `${total} chars`
-  return `${(total / 1000).toFixed(1)}k chars`
+  if (total < 1000) return `${total} 字`
+  return `${(total / 1000).toFixed(1)}k 字`
 }

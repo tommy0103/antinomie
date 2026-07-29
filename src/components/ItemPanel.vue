@@ -48,14 +48,14 @@ function goToSection(id: string | null) {
 <template>
   <aside class="panel">
     <header class="panel-head">
-      <h2 class="panel-title">Items</h2>
+      <h2 class="panel-title">条目清单</h2>
       <p class="meta">
-        {{ items.length }} items · {{ done }} checked · {{ links.length }} with links
+        {{ items.length }} 条 · 已勾选 {{ done }} · 含外链 {{ links.length }}
       </p>
       <div class="panel-filters">
-        <button class="chip chip--mini" :data-active="filter === 'all'" @click="filter = 'all'">All</button>
-        <button class="chip chip--mini" :data-active="filter === 'todo'" @click="filter = 'todo'">Unchecked</button>
-        <button class="chip chip--mini" :data-active="filter === 'linked'" @click="filter = 'linked'">With links</button>
+        <button class="chip chip--mini" :data-active="filter === 'all'" @click="filter = 'all'">全部</button>
+        <button class="chip chip--mini" :data-active="filter === 'todo'" @click="filter = 'todo'">未勾选</button>
+        <button class="chip chip--mini" :data-active="filter === 'linked'" @click="filter = 'linked'">有链接</button>
       </div>
     </header>
 
@@ -91,7 +91,7 @@ function goToSection(id: string | null) {
         </div>
       </section>
 
-      <p v-if="!groups.length" class="panel-empty meta">No matching items</p>
+      <p v-if="!groups.length" class="panel-empty meta">没有符合条件的条目</p>
     </div>
   </aside>
 </template>

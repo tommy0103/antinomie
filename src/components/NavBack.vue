@@ -21,7 +21,7 @@ const top = () => navStack.value[navStack.value.length - 1]
       <path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round" stroke-linejoin="round" />
     </svg>
-    Back to
+    回到
     <span class="nav-back-label">{{ top()?.label }}</span>
     <span class="kbd">⌫</span>
   </button>

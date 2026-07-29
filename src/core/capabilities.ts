@@ -51,29 +51,29 @@ export interface Capability {
 export const CAPABILITIES: Capability[] = [
   {
     id: 'fold',
-    label: 'Outline as document',
+    label: '大纲即文档',
     // Folding harms prose: a continuous argument split into N drawers means
     // asking the reader to click N times to read something meant to flow.
     decide: ({ shape, structure }) =>
       shape.kind === 'reference'
-        ? { on: true, reason: `Reference document with ${structure.sections.length} sections; collapsed it fits on one screen` }
-        : { on: false, reason: 'Prose document — folding would interrupt the argument' },
+        ? { on: true, reason: `${structure.sections.length} 节的参考型文档，折叠后一屏可选` }
+        : { on: false, reason: '论证型文档，折叠会打断论证' },
   },
   {
     id: 'progress',
-    label: 'Reading position',
+    label: '读到哪了',
     // Long documents are always read across sittings; "where was I" always holds
     decide: ({ structure }) => ({
       on: structure.sections.length >= 4,
       reason:
         structure.sections.length >= 4
-          ? `${Math.round(structure.stats.readingMinutes)}-minute document, read across sittings`
-          : 'Too few sections to be worth remembering a position',
+          ? `${Math.round(structure.stats.readingMinutes)} 分钟的文档，需要跨多次阅读`
+          : '节数太少，不需要记位置',
     }),
   },
   {
     id: 'sectionMarks',
-    label: 'Per-section marks',
+    label: '每节三态标记',
     /*
      * Marking "read / skipped" by hand is a to-do metaphor. It only holds when
      * the item itself is a task.
@@ -87,36 +87,36 @@ export const CAPABILITIES: Capability[] = [
      */
     decide: ({ shape }) =>
       shape.kind === 'reference'
-        ? { on: true, reason: 'Sections of a reference document are things to work through; marking them means something' }
-        : { on: false, reason: 'An argument is not a to-do list — "skip this section" does not parse. Position is tracked automatically instead' },
+        ? { on: true, reason: '参考型文档的节是一件件要处理的事，标记有意义' }
+        : { on: false, reason: '论证不是待办，「跳过某一节」讲不通；改为自动记录位置' },
   },
   {
     id: 'checklist',
-    label: 'Item checklist',
+    label: '条目勾选',
     decide: ({ shape, items, structure }) => {
       // Checking presupposes that the item is a task. Bold list items in a
       // reference list are things to do; the same typography in a design doc is
       // just an emphasised argument, and ticking it off means nothing.
       if (shape.kind !== 'reference') {
-        return { on: false, reason: 'List items in a prose document are arguments, not tasks — checking them is meaningless' }
+        return { on: false, reason: '论证型文档的列表项是论点，不是待办，勾选无意义' }
       }
       const perSection = items.length / Math.max(1, structure.sections.length)
       return perSection >= 1.5
-        ? { on: true, reason: `${items.length} actionable items, ${perSection.toFixed(1)} per section on average` }
-        : { on: false, reason: `Only ${items.length} items — not enough to be a list` }
+        ? { on: true, reason: `${items.length} 条待办条目，平均每节 ${perSection.toFixed(1)} 条` }
+        : { on: false, reason: `只有 ${items.length} 条条目，不足以构成清单` }
     },
   },
   {
     id: 'facets',
-    label: 'Facet re-projection',
+    label: '分面重投影',
     decide: ({ facets }) =>
       facets.length > 0
-        ? { on: true, reason: `${facets.length} repeated fields detected: ${facets.map((f) => f.label).join(', ')}` }
-        : { on: false, reason: 'No repeated sub-section fields to project along' },
+        ? { on: true, reason: `检测到 ${facets.length} 个重复字段：${facets.map((f) => f.label).join('、')}` }
+        : { on: false, reason: '没有重复出现的小节字段，无从投影' },
   },
   {
     id: 'glossary',
-    label: 'Glossary',
+    label: '术语表',
     /*
      * A term is an **implicit reference**: the document defines a vocabulary and
      * then assumes you still remember it dozens of sections later. Harder than
@@ -128,18 +128,18 @@ export const CAPABILITIES: Capability[] = [
       glossary.length >= 3
         ? {
             on: true,
-            reason: `${glossary.length} defined terms: ${glossary.slice(0, 4).map((t) => t.term).join(', ')}${glossary.length > 4 ? '…' : ''}`,
+            reason: `${glossary.length} 个自定义术语：${glossary.slice(0, 4).map((t) => t.term).join('、')}${glossary.length > 4 ? '…' : ''}`,
           }
-        : { on: false, reason: 'No terms defined and reused by this document' },
+        : { on: false, reason: '文档没有自定义并反复使用的术语' },
   },
   {
     id: 'crossrefs',
-    label: 'Cross-references',
+    label: '交叉引用',
     decide: ({ crossrefs }) => {
       const n = crossrefs.refs.length
       return n >= 3
-        ? { on: true, reason: `${n} internal references${crossrefs.dangling.length ? `, ${crossrefs.dangling.length} dangling` : ''}` }
-        : { on: false, reason: 'This document does not reference itself' }
+        ? { on: true, reason: `${n} 处 §N 引用${crossrefs.dangling.length ? `，其中 ${crossrefs.dangling.length} 处悬空` : ''}` }
+        : { on: false, reason: '文档不引用自己' }
     },
   },
 ]

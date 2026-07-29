@@ -42,7 +42,7 @@ export function detectShape({ structure, facets, items }: ShapeInput): DocumentS
 
   // Too few sections to have a shape. Treat as prose: folding would save nothing anyway
   if (sections.length < 5) {
-    return { kind: 'prose', reasons: ['Too few sections to fold'], foldMode: 'none' }
+    return { kind: 'prose', reasons: ['节数太少，不折叠'], foldMode: 'none' }
   }
 
   const itemsPerSection = items.length / sections.length
@@ -57,17 +57,17 @@ export function detectShape({ structure, facets, items }: ShapeInput): DocumentS
   // table disguised as prose.
   if (facets.length >= 2) {
     score += 2
-    reasons.push(`${facets.length} repeated fields detected`)
+    reasons.push(`检测到 ${facets.length} 个重复字段`)
   } else if (facets.length === 1) {
     score += 1
-    reasons.push('1 repeated field detected')
+    reasons.push('检测到 1 个重复字段')
   }
 
   // Item-dense: two or more bold-led list items per section on average.
   // Reads like a checklist, not an argument.
   if (itemsPerSection >= 2) {
     score += 1
-    reasons.push(`${itemsPerSection.toFixed(1)} items per section on average`)
+    reasons.push(`每节平均 ${itemsPerSection.toFixed(1)} 条条目`)
   }
 
   // Many short sections: the classic reference shape.
@@ -78,23 +78,23 @@ export function detectShape({ structure, facets, items }: ShapeInput): DocumentS
   // scores when it coincides with item density.
   if (sections.length >= 10 && avgMinutes <= 2 && itemsPerSection >= 1) {
     score += 1
-    reasons.push(`${sections.length} sections, ${avgMinutes.toFixed(1)} min each on average`)
+    reasons.push(`${sections.length} 节，平均每节 ${avgMinutes.toFixed(1)} 分钟`)
   }
 
   // Code-dense: reads more like a design doc or spec, meant to be followed through
   if (codePerSection >= 0.5) {
     score -= 1
-    reasons.push(`${codePerSection.toFixed(1)} code blocks per section on average`)
+    reasons.push(`每节平均 ${codePerSection.toFixed(1)} 个代码块`)
   }
 
   // Long sections: characteristic of prose
   if (avgMinutes >= 3) {
     score -= 1
-    reasons.push(`${avgMinutes.toFixed(1)} min per section on average — long`)
+    reasons.push(`平均每节 ${avgMinutes.toFixed(1)} 分钟，偏长`)
   }
 
   const kind: DocumentKind = score >= 2 ? 'reference' : 'prose'
-  if (!reasons.length) reasons.push('no distinctive signals')
+  if (!reasons.length) reasons.push('无明显特征')
 
   return {
     kind,
@@ -107,5 +107,5 @@ export function detectShape({ structure, facets, items }: ShapeInput): DocumentS
 }
 
 export function describeKind(kind: DocumentKind): string {
-  return kind === 'reference' ? 'reference' : 'prose'
+  return kind === 'reference' ? '参考型' : '论证型'
 }

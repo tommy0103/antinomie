@@ -104,7 +104,7 @@ export function extractLinks(structure: DocumentStructure): DocLink[] {
         line: index,
         sectionId: deep?.id ?? null,
         topSectionId: top?.id ?? null,
-        topSectionTitle: top?.title ?? '(preamble)',
+        topSectionTitle: top?.title ?? '（引言）',
       })
     }
   })

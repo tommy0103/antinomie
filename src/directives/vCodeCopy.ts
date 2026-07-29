@@ -54,20 +54,20 @@ function decorate(root: HTMLElement): void {
     const btn = document.createElement('button')
     btn.className = 'code-copy'
     btn.type = 'button'
-    btn.textContent = 'Copy'
-    btn.title = 'Copy this code'
+    btn.textContent = '复制'
+    btn.title = '复制这段代码'
     btn.addEventListener('click', async (event) => {
       event.preventDefault()
       event.stopPropagation()
       try {
         await copyText(pre.innerText)
-        btn.textContent = 'Copied'
+        btn.textContent = '已复制'
         btn.dataset.done = 'true'
       } catch {
-        btn.textContent = 'Failed'
+        btn.textContent = '复制失败'
       }
       window.setTimeout(() => {
-        btn.textContent = 'Copy'
+        btn.textContent = '复制'
         delete btn.dataset.done
       }, COPIED_MS)
     })

@@ -31,7 +31,7 @@ function enterFocus() {
 <template>
   <header class="topbar">
     <div class="topbar-left">
-      <button class="icon-button" :data-active="prefs.outlineVisible" title="Outline (o)"
+      <button class="icon-button" :data-active="prefs.outlineVisible" title="大纲 (o)"
         @click="prefs.outlineVisible = !prefs.outlineVisible">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <path d="M2 4h12M2 8h8M2 12h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
@@ -39,7 +39,7 @@ function enterFocus() {
       </button>
 
       <button class="doc-name" :title="loadedDoc?.name" @click="emit('open-file')">
-        {{ loadedDoc?.name ?? 'No document' }}
+        {{ loadedDoc?.name ?? '未打开文档' }}
       </button>
     </div>
 
@@ -49,41 +49,41 @@ function enterFocus() {
         a document without one should not be given a row of meaningless buttons.
       -->
       <template v-if="facets.length">
-        <span class="facet-label meta">Only</span>
+        <span class="facet-label meta">只看</span>
         <button
           v-for="facet in facets"
           :key="facet.key"
           class="chip"
           :data-active="activeFacet === facet.key"
-          :title="`${facet.count}/${docStructure?.sections.length ?? 0} sections have this field`"
+          :title="`${facet.count}/${docStructure?.sections.length ?? 0} 节含此字段`"
           @click="pickFacet(facet.key)"
         >
           {{ facet.label }}
           <span class="facet-count">{{ facet.count }}</span>
         </button>
-        <button v-if="activeFacet" class="chip chip--clear" @click="pickFacet(null)">Back to full text</button>
+        <button v-if="activeFacet" class="chip chip--clear" @click="pickFacet(null)">回到全文</button>
       </template>
     </div>
 
     <div class="topbar-right">
       <div class="progress" :title="can('sectionMarks')
-          ? `${progress.read} read · ${progress.skipped} skipped · ${progress.total} total`
-          : `reached section ${progress.settled} of ${progress.total}`"
+          ? `已读 ${progress.read} · 跳过 ${progress.skipped} · 共 ${progress.total}`
+          : `读到第 ${progress.settled} 节 · 共 ${progress.total} 节`"
 >
-        <span class="progress-text meta">{{ progress.settled }}/{{ progress.total }}</span>
+        <span class="progress-text meta">{{ progress.settled }}/{{ progress.total }} 节</span>
         <span class="progress-track">
           <span class="progress-fill" :style="{ width: `${progress.ratio * 100}%` }" />
         </span>
       </div>
 
-      <button class="icon-button" title="Focus mode: one section at a time (Enter)" @click="enterFocus">
+      <button class="icon-button" title="专注模式：一次只读一节 (Enter)" @click="enterFocus">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5" />
           <circle cx="8" cy="8" r="1.8" fill="currentColor" />
         </svg>
       </button>
 
-      <button class="icon-button" title="Search (/)" @click="searchOpen = true">
+      <button class="icon-button" title="搜索 (/)" @click="searchOpen = true">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" />
           <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
@@ -91,7 +91,7 @@ function enterFocus() {
       </button>
 
       <!-- Item checking only holds where items are tasks; entirely absent on prose documents -->
-      <button v-if="can('checklist')" class="icon-button" :data-active="prefs.panelVisible" title="Item checklist (l)"
+      <button v-if="can('checklist')" class="icon-button" :data-active="prefs.panelVisible" title="条目清单 (l)"
         @click="prefs.panelVisible = !prefs.panelVisible">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <path d="M3 4.5l1.4 1.4L7 3.3M3 11.5l1.4 1.4L7 10.3M9.5 5h4M9.5 12h4"
@@ -100,7 +100,7 @@ function enterFocus() {
       </button>
 
 
-      <button class="icon-button" :data-active="settingsOpen" title="Reading settings"
+      <button class="icon-button" :data-active="settingsOpen" title="阅读设置"
         @click="settingsOpen = !settingsOpen">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
@@ -110,7 +110,7 @@ function enterFocus() {
         </svg>
       </button>
 
-      <button class="icon-button" title="Keyboard shortcuts (?)" @click="helpOpen = true">
+      <button class="icon-button" title="快捷键 (?)" @click="helpOpen = true">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4" />
           <path d="M6.3 6.2a1.8 1.8 0 113.1 1.2c-.6.5-1.4.8-1.4 1.7" fill="none" stroke="currentColor"

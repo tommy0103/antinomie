@@ -67,11 +67,11 @@ function onKeydown(event: KeyboardEvent) {
           ref="input"
           v-model="searchQuery"
           type="text"
-          placeholder="Search…"
+          placeholder="全文搜索…"
           spellcheck="false"
           @keydown="onKeydown"
         />
-        <span v-if="searchQuery" class="meta search-count">{{ total }} in {{ hits.length }} sections</span>
+        <span v-if="searchQuery" class="meta search-count">{{ total }} 处 · {{ hits.length }} 节</span>
       </div>
 
       <div v-if="searchQuery" class="search-results">
@@ -92,13 +92,13 @@ function onKeydown(event: KeyboardEvent) {
           </p>
         </button>
 
-        <p v-if="!hits.length" class="search-empty meta">No matches</p>
+        <p v-if="!hits.length" class="search-empty meta">没有匹配</p>
       </div>
 
       <footer class="search-foot meta">
-        <span><span class="kbd">↑</span><span class="kbd">↓</span> select</span>
-        <span><span class="kbd">↵</span> go and expand</span>
-        <span><span class="kbd">esc</span> close</span>
+        <span><span class="kbd">↑</span><span class="kbd">↓</span> 选择</span>
+        <span><span class="kbd">↵</span> 跳转并展开</span>
+        <span><span class="kbd">esc</span> 关闭</span>
       </footer>
     </div>
   </div>

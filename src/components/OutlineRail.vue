@@ -62,26 +62,26 @@ function toggleAll(collapse: boolean) {
     <div class="rail-head">
       <div class="rail-progress">
         <span class="rail-progress-num">{{ progress.settled }}</span>
-        <span class="meta">/ {{ progress.total }}</span>
+        <span class="meta">/ {{ progress.total }} 节</span>
         <span v-if="can('sectionMarks') && progress.skipped" class="meta rail-skipped">
-          {{ progress.skipped }} skipped
+          跳过 {{ progress.skipped }}
         </span>
       </div>
       <button v-if="progress.settled < progress.total" class="resume" @click="resume">
-        Resume →
+        继续上次 →
       </button>
-      <p v-else class="meta rail-done">All done</p>
+      <p v-else class="meta rail-done">全部处理完毕</p>
     </div>
 
     <div class="rail-tools">
       <!-- "Unread only" depends on manual marks; without them there is no such thing as unread -->
       <button v-if="can('sectionMarks')" class="chip chip--mini" :data-active="onlyUnread"
         @click="onlyUnread = !onlyUnread">
-        Unread only
+        只看未读
       </button>
       <span class="rail-tools-spacer" />
-      <button class="mini-link" title="Collapse all" @click="toggleAll(true)">Collapse</button>
-      <button class="mini-link" title="Expand all" @click="toggleAll(false)">Expand</button>
+      <button class="mini-link" title="全部折叠" @click="toggleAll(true)">折叠</button>
+      <button class="mini-link" title="全部展开" @click="toggleAll(false)">展开</button>
     </div>
 
     <nav class="rail-list">
@@ -105,7 +105,7 @@ function toggleAll(collapse: boolean) {
         </span>
       </button>
 
-      <p v-if="!rows.length" class="rail-empty meta">No matching sections</p>
+      <p v-if="!rows.length" class="rail-empty meta">没有符合条件的节</p>
     </nav>
   </aside>
 </template>

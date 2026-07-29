@@ -28,10 +28,10 @@ import { collapseExpansion, expansions } from '../state/useReferences'
   >
     <aside class="xexp">
       <header class="xexp-head">
-        <span class="xexp-from">expanded from</span>
+        <span class="xexp-from">展开自</span>
         <span class="xexp-title">{{ e.section.title }}</span>
         <span class="meta">{{ formatReadingTime(e.section.stats.readingMinutes) }}</span>
-        <button class="xexp-close" title="Collapse" @click="collapseExpansion(e.id)">
+        <button class="xexp-close" title="收起" @click="collapseExpansion(e.id)">
           <svg viewBox="0 0 16 16" width="12" height="12">
             <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
           </svg>

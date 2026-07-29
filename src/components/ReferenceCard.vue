@@ -72,7 +72,7 @@ const position = computed(() => {
     @mouseleave="hidePreview"
   >
     <header class="xref-card-head">
-      <span v-if="preview.kind === 'term'" class="xref-card-kind">defined in</span>
+      <span v-if="preview.kind === 'term'" class="xref-card-kind">定义于</span>
       <span class="xref-card-title">{{ preview.section.title }}</span>
       <span class="meta">{{ formatReadingTime(preview.section.stats.readingMinutes) }}</span>
     </header>
@@ -81,20 +81,20 @@ const position = computed(() => {
 
     <footer class="xref-card-foot">
       <span v-if="preview.kind === 'term'" class="meta">
-        This term occurs {{ preview.usages }} times
+        这个术语在全文出现 {{ preview.usages }} 次
       </span>
       <span v-else-if="preview.backlinks.length > 1" class="meta">
-        {{ preview.backlinks.length }} references to this section
+        全文共 {{ preview.backlinks.length }} 处引用这一节
       </span>
-      <span v-else class="meta">Referenced once</span>
+      <span v-else class="meta">仅此一处引用</span>
       <span class="xref-card-actions">
         <!--
           "Expand here" comes first because it is the default action. Jumping
           risks your reading position (return stack notwithstanding); expanding
           in place does not.
         -->
-        <button class="xref-card-go" @click="expand">Expand here</button>
-        <button class="xref-card-go xref-card-go--weak" @click="jump">Go there →</button>
+        <button class="xref-card-go" @click="expand">在此处展开</button>
+        <button class="xref-card-go xref-card-go--weak" @click="jump">跳过去 →</button>
       </span>
     </footer>
   </div>
