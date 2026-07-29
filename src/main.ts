@@ -1,6 +1,7 @@
 import { createApp, watchEffect } from 'vue'
 import App from './App.vue'
 import { vAutospace } from './directives/vAutospace'
+import { vCodeCopy } from './directives/vCodeCopy'
 import { vReferences } from './directives/vReferences'
 import { MEASURE_CH, prefs } from './state/usePrefs'
 
@@ -37,4 +38,5 @@ bindPrefsToRoot()
 createApp(App)
   .directive('autospace', vAutospace)
   .directive('refs', vReferences)
+  .directive('code-copy', vCodeCopy)
   .mount('#app')

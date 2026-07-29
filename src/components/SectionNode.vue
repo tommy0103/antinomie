@@ -90,7 +90,7 @@ function onCycleStatus(event: MouseEvent) {
     </header>
 
     <div v-if="!collapsed" class="section-body">
-      <div v-if="section.body" v-autospace v-refs class="prose">
+      <div v-if="section.body" v-autospace v-refs v-code-copy class="prose">
         <MarkdownRender :content="section.body" v-bind="renderProps" />
       </div>
 

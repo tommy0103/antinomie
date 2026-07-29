@@ -55,7 +55,7 @@ function backToSection(id: string) {
             </button>
           </header>
 
-          <div v-autospace v-refs class="prose slice-body">
+          <div v-autospace v-refs v-code-copy class="prose slice-body">
             <MarkdownRender :content="slice.child.content" v-bind="renderProps" />
           </div>
         </section>

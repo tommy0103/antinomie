@@ -55,7 +55,7 @@ defineExpose({ scroller })
     <article v-if="docStructure" class="reader-inner">
       <header class="doc-head">
         <h1 v-if="docStructure.title" class="doc-title">{{ docStructure.title }}</h1>
-        <div v-if="docStructure.lead" v-autospace v-refs class="prose doc-lead">
+        <div v-if="docStructure.lead" v-autospace v-refs v-code-copy class="prose doc-lead">
           <MarkdownRender :content="docStructure.lead" v-bind="renderProps" />
         </div>
       </header>

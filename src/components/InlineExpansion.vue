@@ -35,7 +35,7 @@ import { collapseExpansion, expansions } from '../state/useReferences'
         </button>
       </header>
 
-      <div v-autospace v-refs class="xexp-body">
+      <div v-autospace v-refs v-code-copy class="xexp-body">
         <MarkdownRender :content="e.section.content" v-bind="renderProps" />
       </div>
     </aside>

@@ -476,3 +476,49 @@
   border-radius: 2px;
 }
 
+/* ------------------------------------------------------------------
+ * 12. 代码块的复制按钮
+ *
+ * 按钮挂在包裹层而不是 pre 内部：pre 自己横向滚动，放里面按钮会跟着内容跑掉。
+ * 平时隐形，悬停代码块才出现——29 个代码块每个常驻一个按钮，版面就花了。
+ * ------------------------------------------------------------------ */
+
+.prose .code-wrap {
+  position: relative;
+  margin: 0 0 1.2em;
+}
+
+.prose .code-wrap > pre {
+  margin: 0;
+}
+
+.prose .code-copy {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  padding: 3px 9px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--ink-faint);
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.prose .code-wrap:hover .code-copy,
+.prose .code-copy:focus-visible {
+  opacity: 1;
+}
+
+.prose .code-copy:hover {
+  border-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.prose .code-copy[data-done='true'] {
+  opacity: 1;
+  border-color: var(--read);
+  color: var(--read);
+}

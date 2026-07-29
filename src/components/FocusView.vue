@@ -82,7 +82,7 @@ defineExpose({ go, settle })
         </h1>
         <p v-if="current.marks.note" class="focus-note">{{ current.marks.note }}</p>
 
-        <div v-autospace v-refs class="prose">
+        <div v-autospace v-refs v-code-copy class="prose">
           <MarkdownRender :content="current.content" v-bind="renderProps" />
         </div>
 
