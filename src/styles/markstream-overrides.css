@@ -117,7 +117,7 @@
   line-height: inherit;
   color: inherit;
   background: transparent;
-  max-width: var(--measure);
+  /* 不在容器上限行宽——那会把表格和代码块一起卡死，见 typography.css 第 2 节 */
 }
 
 /* 一节正文的第一个块不该带上边距——它上面已经是我们自己的标题行了 */

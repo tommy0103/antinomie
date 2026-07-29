@@ -98,8 +98,16 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-.prose > .markdown-renderer,
-.prose .measure {
+/*
+ * 行宽约束只加在**文字块**上，不加在容器上。
+ *
+ * 把 max-width 加在容器上省事，但会把表格和代码块一起卡死在 38em 里——
+ * 而它们本来就不该受行宽约束：行宽是为了让眼睛回行时不迷路，表格和代码
+ * 根本不是那样读的，它们宁可宽一点也不要被压到换行。
+ */
+.prose .measure,
+.prose :is(h1, h2, h3, h4, h5, h6),
+.prose .heading-node {
   max-width: var(--measure);
 }
 
@@ -281,9 +289,20 @@
   background: var(--paper-raised);
 }
 
-.prose table {
+/*
+ * `table-layout: auto` + `width: auto` + `min-width: 100%`：
+ * 列宽随内容伸展，撑不下时由外层容器横向滚动，而不是把内容压到溢出。
+ *
+ * markstream 默认给的是 `table-layout: fixed`（为它自己的列宽拖拽服务），
+ * 那会让长内容——比如一格里的 `tool_calls[].{id, function.name}`——
+ * 既不换行也不撑开列，直接画到隔壁单元格的文字上。
+ */
+.prose table,
+.prose .table-node {
   border-collapse: collapse;
-  width: 100%;
+  table-layout: auto;
+  width: auto;
+  min-width: 100%;
   font-family: var(--font-sans);
   font-size: 0.87em;
   line-height: 1.6;
@@ -294,6 +313,20 @@
   border-bottom: 1px solid var(--rule);
   text-align: left;
   vertical-align: top;
+  /* 溢出不该靠画到隔壁去解决 */
+  overflow: hidden;
+}
+
+/*
+ * 单元格里的行内代码。
+ *
+ * 正文里的行内代码刻意不折行（否则 `max_retries` 会在中间断开），但表格里
+ * 必须留一条退路：列宽伸展之后仍然放不下的超长标识符，宁可断行也不能溢出。
+ */
+.prose :is(th, td) :not(pre) > code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .prose th {
@@ -309,10 +342,6 @@
 
 .prose tbody tr:last-child :is(th, td) {
   border-bottom: none;
-}
-
-.prose td:has(> :only-child:is(code)) {
-  white-space: nowrap;
 }
 
 /* ------------------------------------------------------------------
@@ -384,4 +413,5 @@
 :root[data-autospace='off'] .hws {
   margin-left: 0;
 }
+
 
