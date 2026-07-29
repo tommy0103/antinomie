@@ -2,18 +2,19 @@ import { hashString } from './ids'
 import type { DocumentStructure, Section } from './types'
 
 /**
- * 全文链接聚合。
+ * Link aggregation.
  *
- * 一份阅读清单里散落着几十条外链，它们本质上是一份可勾选的清单，
- * 却被渲染成了正文里彼此无关的蓝字。这里把它们收拢，按所属大节分组。
+ * A reading list scatters dozens of external links through its prose. They are
+ * really one checkable list, but they get rendered as unrelated blue words.
+ * This collects them and groups them by the top-level section they sit in.
  */
 
 export interface DocLink {
   id: string
   url: string
-  /** 链接文本；自动链接与裸 URL 时为空 */
+  /** Link text; empty for autolinks and bare URLs */
   text: string
-  /** 链接所在行的上下文（去掉 markdown 标记后的一段） */
+  /** Context from the line the link sits on, with markdown stripped */
   context: string
   line: number
   sectionId: string | null
@@ -38,7 +39,7 @@ function contextOf(line: string): string {
     .trim()
 }
 
-/** 找到包含某一行的最深节与其顶层祖先 */
+/** Find the deepest section containing a line, plus its top-level ancestor */
 function locate(structure: DocumentStructure, line: number): { deep: Section | null; top: Section | null } {
   let top: Section | null = null
   for (const s of structure.sections) {
@@ -74,13 +75,13 @@ export function extractLinks(structure: DocumentStructure): DocLink[] {
     const found: Array<{ url: string; text: string }> = []
 
     for (const m of line.matchAll(INLINE_LINK_RE)) {
-      if (m[1] === '!') continue // 图片不算引用链接
+      if (m[1] === '!') continue // images are not reference links
       found.push({ url: m[4], text: m[2] })
     }
     for (const m of line.matchAll(AUTOLINK_RE)) {
       found.push({ url: m[1], text: '' })
     }
-    // 裸 URL：先把已经被上面两条捕获的部分挖掉，避免重复
+    // Bare URLs: mask out what the two rules above already captured, to avoid duplicates
     const residue = line.replace(INLINE_LINK_RE, ' ').replace(AUTOLINK_RE, ' ')
     for (const m of residue.matchAll(BARE_URL_RE)) {
       found.push({ url: m[0], text: '' })
@@ -103,7 +104,7 @@ export function extractLinks(structure: DocumentStructure): DocLink[] {
         line: index,
         sectionId: deep?.id ?? null,
         topSectionId: top?.id ?? null,
-        topSectionTitle: top?.title ?? '（引言）',
+        topSectionTitle: top?.title ?? '(preamble)',
       })
     }
   })
@@ -133,7 +134,7 @@ export function groupLinks(links: DocLink[]): LinkGroup[] {
   return groups
 }
 
-/** 用于在链接面板里显示来源域名 */
+/** Source hostname, shown in the link panel */
 export function hostOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, '')

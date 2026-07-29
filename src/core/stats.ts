@@ -1,18 +1,19 @@
 import type { SectionStats } from './types'
 
 /**
- * 每节的规模统计。用于折叠态下让人判断「这节值不值得展开」——
- * 这是「大纲即文档」能成立的前提：折叠行必须携带足够的决策信息。
+ * Per-section size stats. These let a collapsed row answer "is this section
+ * worth expanding?" — the precondition for outline-as-document: a collapsed
+ * row has to carry enough information to decide on.
  */
 
 const CJK_RE = /[㐀-䶿一-鿿豈-﫿぀-ヿ가-힯]/gu
 const LATIN_WORD_RE = /[A-Za-z0-9][A-Za-z0-9'’\-_.]*/g
 
-/** 中文阅读速度（字/分钟）。技术类文本取偏保守值。 */
+/** CJK reading speed (chars/min). Conservative, for technical prose. */
 const CJK_PER_MIN = 340
-/** 西文阅读速度（词/分钟） */
+/** Latin reading speed (words/min) */
 const LATIN_PER_MIN = 200
-/** 代码块按「读懂」而非「读过」计，单独给时间预算（秒/行） */
+/** Code is budgeted for comprehension rather than skimming (seconds/line) */
 const CODE_SECONDS_PER_LINE = 1.4
 
 export function emptyStats(): SectionStats {
@@ -28,7 +29,7 @@ export function emptyStats(): SectionStats {
   }
 }
 
-/** 把围栏代码块摘出来，正文计数不含代码，但代码另算时间预算 */
+/** Split out fenced code: prose counts exclude it, but it gets its own time budget */
 function splitFences(markdown: string): { prose: string; codeLines: number; codeBlocks: number } {
   const lines = markdown.split('\n')
   const prose: string[] = []
@@ -60,7 +61,8 @@ function splitFences(markdown: string): { prose: string; codeLines: number; code
 export function computeStats(markdown: string): SectionStats {
   const { prose, codeLines, codeBlocks } = splitFences(markdown)
 
-  // 行内代码不计入阅读量，但保留其占位，避免把 `max_retries` 拆成两个西文词
+  // Inline code does not count as reading, but keep a placeholder so that
+  // `max_retries` is not split into two Latin words
   const counted = prose.replace(/`[^`\n]*`/g, ' ')
 
   const cjkChars = (counted.match(CJK_RE) ?? []).length
@@ -101,17 +103,17 @@ export function addStats(a: SectionStats, b: SectionStats): SectionStats {
   }
 }
 
-/** 折叠行上显示的时长文案 */
+/** Reading-time label shown on a collapsed row */
 export function formatReadingTime(minutes: number): string {
-  if (minutes < 0.75) return '< 1 分钟'
-  if (minutes < 60) return `${Math.round(minutes)} 分钟`
+  if (minutes < 0.75) return '< 1 min'
+  if (minutes < 60) return `${Math.round(minutes)} min`
   const h = minutes / 60
-  return `${h < 10 ? h.toFixed(1) : Math.round(h)} 小时`
+  return `${h < 10 ? h.toFixed(1) : Math.round(h)} h`
 }
 
-/** 折叠行上显示的篇幅文案 */
+/** Volume label shown on a collapsed row */
 export function formatVolume(stats: SectionStats): string {
   const total = stats.cjkChars + stats.latinWords
-  if (total < 1000) return `${total} 字`
-  return `${(total / 1000).toFixed(1)}k 字`
+  if (total < 1000) return `${total} chars`
+  return `${(total / 1000).toFixed(1)}k chars`
 }

@@ -1,25 +1,26 @@
 /**
- * 结构层的共享类型。
+ * Shared types for the structure layer.
  *
- * 这一层刻意不依赖 Vue，也不依赖 markstream —— 它是产品的核心资产，
- * 必须能独立于渲染器演化，也必须能被单独测试。
+ * This layer deliberately depends on neither Vue nor markstream. It is the
+ * core asset of the product: it has to be able to evolve independently of the
+ * renderer, and it has to be testable on its own.
  */
 
 export interface SectionMarks {
-  /** 标题里 ★ 的个数，用于视觉分级 */
+  /** Number of ★ in the heading, used for visual ranking */
   stars: number
-  /** ★ 之后的短限定语，如「最高优先」「最贴近的当代先例」 */
+  /** Short qualifier trailing the ★, e.g. "highest priority" */
   note: string | null
-  /** 标题里出现「选读」「可选」「按需」等弱化词 */
+  /** Heading contains a de-emphasising word: optional / as-needed */
   optional: boolean
 }
 
 export interface SectionStats {
-  /** 去掉代码块之后的中日韩字符数 */
+  /** CJK character count, code blocks excluded */
   cjkChars: number
-  /** 去掉代码块之后的西文词数 */
+  /** Latin word count, code blocks excluded */
   latinWords: number
-  /** 估算阅读时长（分钟，浮点） */
+  /** Estimated reading time in minutes (float) */
   readingMinutes: number
   links: number
   codeBlocks: number
@@ -30,39 +31,39 @@ export interface SectionStats {
 
 export interface Section {
   id: string
-  /** 1..6。伪标题取「最近的真实标题层级 + 1」 */
+  /** 1..6. A pseudo-heading takes (nearest real heading level + 1) */
   level: number
-  /** 用于显示的标题（已剥离 ★ 及其后的限定语） */
+  /** Display title, with the ★ and its trailing qualifier stripped */
   title: string
-  /** 原始标题文本 */
+  /** Raw heading text */
   rawTitle: string
   marks: SectionMarks
-  /** 由整行加粗的段落识别出来的伪标题（agent 产出高频形态） */
+  /** Pseudo-heading recognised from a whole-line bold paragraph — very common in agent output */
   isPseudo: boolean
-  /** 本节自己的正文，不含标题行、不含子节 */
+  /** This section's own body: no heading line, no child sections */
   body: string
-  /** 本节整棵子树的原文，不含自己的标题行 */
+  /** Raw source of the whole subtree, excluding this section's own heading line */
   content: string
   children: Section[]
-  /** 祖先标题 + 自身标题，用于生成稳定 id */
+  /** Ancestor titles plus own title, used to derive a stable id */
   path: string[]
-  /** 标题行的 0-based 行号 */
+  /** 0-based line number of the heading line */
   startLine: number
-  /** 整棵子树的结束行号（不含） */
+  /** End line of the whole subtree, exclusive */
   endLine: number
-  /** 整棵子树的统计 */
+  /** Stats over the whole subtree */
   stats: SectionStats
 }
 
 export interface DocumentStructure {
-  /** 文档标题：当且仅当全文只有一个 H1 且它是第一个标题时成立 */
+  /** Document title: only when there is exactly one H1 and it is the first heading */
   title: string | null
   frontmatter: string | null
-  /** 第一个标题之前的引言部分 */
+  /** Preamble before the first heading */
   lead: string
-  /** 顶层节。若存在文档标题，则为它的子节 */
+  /** Top-level sections. If a document title was found, these are its children */
   sections: Section[]
-  /** 深度优先展平，便于键盘导航与全局查找 */
+  /** Depth-first flattening, for keyboard navigation and global lookup */
   flat: Section[]
   raw: string
   lines: string[]

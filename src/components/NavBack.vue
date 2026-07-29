@@ -2,13 +2,15 @@
 import { canGoBack, goBack, navStack } from '../state/useReferences'
 
 /**
- * 返回按钮。
+ * Back button.
  *
- * 只在跟着引用跳转过之后出现。刻意做成一个常驻的浮标而不是藏进快捷键：
- * 「跳过去然后回不来」是这类文档丢失阅读位置的主要途径，回来的路必须是可见的。
+ * Appears only after following a reference. Deliberately a persistent floating
+ * control rather than a hidden shortcut: "jumped away, could not get back" is
+ * the main way reading position is lost in these documents, so the way back has
+ * to be visible.
  *
- * 按钮上写明**回到哪**，而不是一个孤零零的箭头——回去之前就知道会去哪，
- * 才不用先点一下试试。
+ * The button names **where it returns to**, rather than showing a bare arrow —
+ * knowing the destination beforehand means not having to click to find out.
  */
 const top = () => navStack.value[navStack.value.length - 1]
 </script>
@@ -19,7 +21,7 @@ const top = () => navStack.value[navStack.value.length - 1]
       <path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round" stroke-linejoin="round" />
     </svg>
-    回到
+    Back to
     <span class="nav-back-label">{{ top()?.label }}</span>
     <span class="kbd">⌫</span>
   </button>

@@ -12,7 +12,8 @@ import './styles/typography.css'
 import './styles/markstream-overrides.css'
 import './styles/app.css'
 
-/** 把偏好投射到根元素，样式表通过属性选择器与自定义属性消费它们 */
+/** Project preferences onto the root element; stylesheets consume them via
+ * attribute selectors and custom properties */
 function bindPrefsToRoot(): void {
   const root = document.documentElement
   const media = window.matchMedia('(prefers-color-scheme: dark)')

@@ -5,14 +5,17 @@ import { renderProps } from '../render/renderProps'
 import { collapseExpansion, expansions } from '../state/useReferences'
 
 /**
- * 就地展开的内容块。
+ * The inline expansion block.
  *
- * 用 Teleport 投进指令插在正文里的占位符——这样内容由 Vue 渲染（要 MarkdownRender），
- * 位置却由正文的 DOM 决定（要插在你正在读的那一段之后）。
+ * Teleported into a placeholder the directive inserted in the prose, so that the
+ * content is rendered by Vue (it needs MarkdownRender) while its position is
+ * decided by the prose DOM (it has to sit right after the paragraph you are on).
  *
- * 关键是**它不缩小**：宽度、字号、字族、行距全部继承外层 `.prose`，和周围正文
- * 完全一致。侧栏版失败就失败在这里——一份被压缩过的副本没法用来对照。
- * 唯一的区别是左侧一道竖线和一行来源标注，说明这段是被引进来的，不是原文。
+ * The essential property is that **it does not shrink**: width, type size,
+ * family and leading are all inherited from the enclosing `.prose`, identical to
+ * the surrounding text. That is exactly where the sidebar version failed — a
+ * compressed copy cannot be used for comparison. The only distinguishing marks
+ * are a left rule and a source line, saying this passage was brought in.
  */
 </script>
 
@@ -25,10 +28,10 @@ import { collapseExpansion, expansions } from '../state/useReferences'
   >
     <aside class="xexp">
       <header class="xexp-head">
-        <span class="xexp-from">展开自</span>
+        <span class="xexp-from">expanded from</span>
         <span class="xexp-title">{{ e.section.title }}</span>
         <span class="meta">{{ formatReadingTime(e.section.stats.readingMinutes) }}</span>
-        <button class="xexp-close" title="收起" @click="collapseExpansion(e.id)">
+        <button class="xexp-close" title="Collapse" @click="collapseExpansion(e.id)">
           <svg viewBox="0 0 16 16" width="12" height="12">
             <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
           </svg>
@@ -85,8 +88,9 @@ import { collapseExpansion, expansions } from '../state/useReferences'
 }
 
 /*
- * 正文一律继承外层 .prose——不改字号、不改行宽。
- * 展开块要和周围文字长得一模一样，否则又变成「另一份排版的副本」。
+ * Body inherits from the enclosing .prose — no type-size or measure changes.
+ * The expansion has to look exactly like the surrounding text, or it becomes
+ * another copy in another layout.
  */
 .xexp-body {
   color: var(--ink-soft);

@@ -1,28 +1,32 @@
 /*
- * markstream-vue 接入层。
+ * markstream-vue integration layer.
  *
- * markstream 自带一套完整的设计 token（119 个 --ms-* 变量），并且它的内部规则
- * 带着 [data-v-*] 属性选择器，特异性高于我们的类选择器。
+ * markstream ships a complete design-token set (119 --ms-* variables), and its
+ * internal rules carry [data-v-*] attribute selectors, giving them higher
+ * specificity than plain class selectors.
  *
- * 因此这里的做法不是「用更强的选择器压住它」，而是把它的 token 映射到我们的
- * 主题上——让它按我们的尺度和色彩去排版。只有极少数它没有 token 化的地方
- * （比如表头吸顶）才需要正面覆盖。
+ * So the approach here is not to out-specify it but to map its tokens onto our
+ * theme — letting it lay out to our scale and colours. Only the few places it
+ * did not tokenise (sticky table headers, say) need overriding head-on.
  *
- * 它的色彩 token 是 shadcn 风格的裸 HSL 三元组（用法 `hsl(var(--ms-foreground) / .75)`），
- * 所以这里喂给它的是 --h-* 而不是最终颜色。
+ * Its colour tokens are shadcn-style bare HSL triplets (used as
+ * `hsl(var(--ms-foreground) / .75)`), so what is fed in below are --h-* values
+ * rather than final colours.
  *
- * 注意选择器必须落在 `.markstream-vue` 这个元素本身上，不能设在祖先 `.prose` 上——
- * markstream 把全部默认值定义在 `.markstream-vue` 自己身上，设在祖先会被它遮蔽。
+ * Note the selector must land on the `.markstream-vue` element itself, not an
+ * ancestor such as `.prose`: markstream declares all its defaults on that
+ * element, and anything set on an ancestor is shadowed.
  */
 
 .prose .markstream-vue {
-  /* ---- 字族 ----
-     它的「sans」是正文字族。我们的正文是衬线，所以这里把它指向 --font-serif。 */
+  /* ---- Families ----
+     Its "sans" is the body family. Our body is a serif, so it points at
+     --font-serif. */
   --ms-font-sans: var(--font-serif);
   --ms-font-mono: var(--font-mono);
   --markstream-code-font-family: var(--font-mono);
 
-  /* ---- 字号与行高 ---- */
+  /* ---- Sizes and leading ---- */
   --ms-text-body: var(--size-body);
   --ms-leading-body: var(--leading-body);
   --ms-text-label: 0.86em;
@@ -43,9 +47,10 @@
   --ms-weight-h3: 600;
   --ms-weight-h4: 600;
 
-  /* ---- 块间距 ----
-     标题的上下留白刻意不对称：标题属于它下面的内容，不属于上面的。
-     几乎所有默认样式给的是对称留白，结果层级读不出来。 */
+  /* ---- Block spacing ----
+     Heading margins are deliberately asymmetric: a heading belongs to the
+     content below it, not above. Almost every default stylesheet uses symmetric
+     margins, which is why hierarchy fails to read. */
   --ms-flow-paragraph-y: 1.05em;
   --ms-flow-heading-1-mt: 1.5em;
   --ms-flow-heading-1-mb: 0.45em;
@@ -75,7 +80,7 @@
 
   --ms-radius: var(--radius);
 
-  /* ---- 色彩（裸 HSL 三元组）---- */
+  /* ---- Colours (bare HSL triplets) ---- */
   --ms-background: var(--h-paper);
   --ms-foreground: var(--h-ink);
   --ms-border: var(--h-rule);
@@ -98,7 +103,7 @@
   --ms-warning: var(--h-star);
   --ms-info: var(--h-accent-soft);
 
-  /* ---- 它未走 --ms- 前缀的那些 ---- */
+  /* ---- The ones it did not prefix with --ms- ---- */
   --table-border: hsl(var(--h-rule));
   --table-header-bg: hsl(var(--h-sunken));
   --hr-border: hsl(var(--h-rule));
@@ -110,17 +115,18 @@
   --highlight-bg: hsl(var(--h-mark));
 }
 
-/* 容器本身交还给 .prose 继承 */
+/* The container itself defers to .prose */
 .prose .markdown-renderer {
   font-family: inherit;
   font-size: inherit;
   line-height: inherit;
   color: inherit;
   background: transparent;
-  /* 不在容器上限行宽——那会把表格和代码块一起卡死，见 typography.css 第 2 节 */
+  /* No measure on the container — that would pin tables and code blocks too;
+     see section 2 of typography.css */
 }
 
-/* 一节正文的第一个块不该带上边距——它上面已经是我们自己的标题行了 */
+/* The first block of a section needs no top margin: our own heading row is above it */
 .prose .markdown-renderer > .node-slot:first-child .node-content > :first-child {
   margin-top: 0;
 }
@@ -130,9 +136,10 @@
 }
 
 /*
- * 表头吸顶。这是它唯一没有 token 化、又确实影响长表阅读的一条，
- * 只能正面覆盖。它的规则是 `.table-node[data-v-*] thead th`（特异性 0,2,2），
- * 这里用同等特异性 + 后加载取胜。
+ * Sticky table headers. The one thing it did not tokenise that genuinely affects
+ * reading a long table, so it has to be overridden head-on. Its rule is
+ * `.table-node[data-v-*] thead th` (specificity 0,2,2); this matches that and
+ * wins on load order.
  */
 .prose .table-node thead th,
 .prose table thead th {
@@ -142,7 +149,7 @@
   background: hsl(var(--h-sunken));
 }
 
-/* 表格容器：保留它的 resize 能力，去掉常驻的视觉干扰 */
+/* Table wrapper: keep its resize affordance, drop the permanent visual noise */
 .prose .table-node__resize-handle {
   opacity: 0;
 }
@@ -152,16 +159,18 @@
 }
 
 /*
- * 段落内的软换行。
+ * Soft line breaks inside a paragraph.
  *
- * markstream 把 markdown 里的单个换行原样保留成文本中的 `\n`，再靠
- * `.text-node { white-space: pre-wrap }` 渲染成断行。面向 chat 这是对的，
- * 面向文档则不然——CommonMark 规定段落内的单换行应合并为空格。
+ * markstream keeps a single markdown newline as a literal `\n` in the text and
+ * renders it as a break via `.text-node { white-space: pre-wrap }`. Right for
+ * chat, wrong for documents — CommonMark folds a single newline inside a
+ * paragraph into a space.
  *
- * 注意这个行为管不到 markdown-it 的 `breaks` 选项，因为它根本没走 markdown-it
- * 的 renderer，唯一的开关就在这条 CSS 上。
+ * Note that markdown-it's `breaks` option cannot reach this behaviour, because
+ * it never goes through markdown-it's renderer. This CSS rule is the only switch.
  *
- * 显式的硬换行（行尾两个空格 / 反斜杠）是独立的 HardBreak 节点，不受影响。
+ * Explicit hard breaks (two trailing spaces, or a backslash) are separate
+ * HardBreak nodes and are unaffected.
  */
 :root[data-linebreaks='collapse'] .prose .text-node,
 :root[data-linebreaks='collapse'] .prose .text-node > span {
@@ -169,22 +178,27 @@
 }
 
 /*
- * 代码块行号：关掉。
+ * Code block line numbers: off.
  *
- * 两条独立的理由，任一条都足够：
+ * Two independent reasons, either sufficient:
  *
- * 1. 布局会崩。markstream 用绝对定位的号栏 + 给代码加 padding-left 来让位，
- *    但让位那条规则把降级 pre 排除在外（`:not(.code-pre-fallback)`）。
- *    高亮运行时是可选 peer 依赖，没装时代码块永久停在降级态，
- *    于是号栏还在、让位没了，行号直接压在代码上。
- * 2. 就算装了运行时也修不好折行。号栏用 `min-height: 1lh` 一行一个，
- *    而折行时一行代码可能占两行，往下会累积错位。行号与折行在这个实现里互斥。
+ * 1. The layout breaks. markstream positions the gutter absolutely and makes
+ *    room by giving the code a padding-left — but that rule excludes the
+ *    fallback pre (`:not(.code-pre-fallback)`). The highlighting runtime is an
+ *    optional peer dependency, so without it a code block stays in fallback
+ *    forever: the gutter is still there, the padding is not, and the numbers
+ *    paint straight over the code.
+ * 2. Even with the runtime installed it cannot coexist with wrapping. The gutter
+ *    allots `min-height: 1lh` per number while a wrapped line may occupy two,
+ *    and the drift accumulates.
  *
- * 而对一个只读阅读器来说，行号本来就不该有：它服务的是「我们讨论一下第 47 行」
- * 这种审阅动作，不是阅读，还要在本就很窄的行宽里白占一栏。
+ * And a read-only reader should not have line numbers in the first place: they
+ * serve review ("let's talk about line 47"), not reading, and they occupy a
+ * column of an already narrow measure.
  *
- * 这里连同 padding 一起收敛，使得无论 codeRenderer 取 pre / shiki / monaco、
- * 无论运行时有没有就绪，代码块的左边距都是一致的。
+ * The padding is normalised alongside, so the left edge of a code block is the
+ * same whether codeRenderer is pre / shiki / monaco, and whether or not the
+ * runtime is ready.
  */
 .prose .markstream-pre__line-numbers {
   display: none;
@@ -196,15 +210,15 @@
   padding-right: 0;
 }
 
-/* 行内链接的 loading 指示在静态文档里没有意义 */
+/* The inline link loading indicator is meaningless in a static document */
 .prose .link-loading-indicator {
   display: none;
 }
 
 /*
- * 界面性的 chrome（代码块头、提示块标题）回到无衬线。
- * 上面把 --ms-font-sans 指向了衬线字族，因为它同时是正文字族；
- * 这几处是界面而不是正文，需要单独拨回来。
+ * Interface chrome (code block headers, admonition titles) goes back to sans.
+ * --ms-font-sans was pointed at the serif family above because it doubles as the
+ * body family; these few places are interface rather than prose and need it back.
  */
 .prose .code-block-header,
 .prose .code-header-title,

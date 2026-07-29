@@ -39,8 +39,8 @@ input {
 }
 
 /*
- * 焦点环。浏览器默认是蓝色，在纸感主题里是唯一一处刺眼的颜色。
- * 只在键盘操作时显示（:focus-visible），鼠标点击不出现。
+ * Focus ring. The browser default is blue — the one jarring colour in a paper
+ * theme. Shown only for keyboard interaction (:focus-visible), never on click.
  */
 :focus-visible {
   outline: 2px solid var(--accent-soft);
@@ -52,7 +52,7 @@ input {
   outline: none;
 }
 
-/* 滚动条：纸感界面里默认滚动条太抢眼 */
+/* Scrollbars: the platform default is too loud against paper */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--rule-strong) transparent;
@@ -83,20 +83,22 @@ input {
 }
 
 /* ------------------------------------------------------------------
- * 应用外壳
+ * Application shell
  * ------------------------------------------------------------------ */
 
 .app {
   display: grid;
-  /* auto 而不是固定高度：专注模式下顶栏整个不渲染，这一行应当塌成 0 */
+  /* auto rather than a fixed height: focus mode drops the top bar entirely,
+     and this row should then collapse to zero */
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
   overflow: hidden;
 }
 
 /*
- * 与列布局同一类的坑：被移除的 grid item 会让后面的项整体前移一格。
- * 这里显式指定行，专注模式下顶栏消失时正文不会被挤进第一行。
+ * Same trap as the column layout: a removed grid item shifts everything after
+ * it up by one track. Rows are assigned explicitly, so dropping the top bar in
+ * focus mode does not push the body into the first row.
  */
 .app > .topbar {
   grid-row: 1;
@@ -114,11 +116,12 @@ input {
 }
 
 /*
- * 显式指定列，不依赖自动放置。
+ * Columns assigned explicitly rather than relying on auto-placement.
  *
- * 侧栏用 v-show 隐藏，也就是 display:none——而 display:none 的 grid item 会
- * 完全退出自动放置，导致后面的项整体左移一列。收起大纲时正文会被挤进 0 宽的
- * 第一列然后彻底消失。
+ * The rails are hidden with v-show, i.e. display:none — and a display:none grid
+ * item drops out of auto-placement entirely, shifting everything after it one
+ * column left. Collapsing the outline would squeeze the body into the zero-width
+ * first column and make it disappear.
  */
 .app-body > .rail {
   grid-column: 1;
@@ -160,7 +163,7 @@ input {
 }
 
 /* ------------------------------------------------------------------
- * 通用小部件
+ * Shared widgets
  * ------------------------------------------------------------------ */
 
 .chip {

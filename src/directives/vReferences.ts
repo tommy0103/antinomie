@@ -12,31 +12,38 @@ import {
 } from '../state/useReferences'
 
 /**
- * 把正文里的**文档内引用**变成可交互的：显式的 `§4.1`，以及隐式的术语（`override`）。
+ * Make **in-document references** interactive: explicit `§4.1` and implicit
+ * terms (`override`).
  *
- * 和 v-autospace 同一个套路：在渲染后的 DOM 上遍历文本节点做装饰，因此不认识
- * markdown，对任何渲染结果都成立；已处理的节点记在 WeakSet 里，MutationObserver
- * 只处理新出现的，不会自激。
+ * Same approach as v-autospace: walk text nodes in the rendered DOM and
+ * decorate. It therefore knows nothing about markdown and works on any rendered
+ * output; processed nodes are held in a WeakSet so the MutationObserver only
+ * handles new ones and never re-triggers itself.
  *
- * 悬停就地预览是第一优先，点击跳转是退路——设计文档里「跟着引用翻回去然后回不来」
- * 是丢失阅读位置的主要途径，能不跳就不跳。
+ * Hover-preview-in-place comes first, click-to-jump is the fallback — following
+ * a reference and failing to get back is the main way reading position is lost
+ * in a design document, so avoid jumping where possible.
  *
- * 解析不到目标的引用（悬空引用）不做成链接，只标一个记号：点过去无处可去反而
- * 更糟，但它是文档本身的缺陷，值得让人看见。
+ * A reference that does not resolve (dangling) is not made into a link, only
+ * marked: clicking through to nowhere is worse than not being clickable. But it
+ * is a defect in the document, and worth surfacing.
  *
- * 术语**每个容器只标第一次**。props 在全文出现 19 次，全都划线只会把正文划花；
- * 而提醒的价值只在你这一节里第一次遇到它的时候——同一节里再遇到，你刚看过。
+ * A term is marked **only on its first occurrence per container**. `props`
+ * appears 19 times in the sample; underlining all of them would just litter the
+ * page. The reminder is only worth anything the first time you meet the word in
+ * this section — meeting it again, you just saw it.
  */
 
 /**
- * 装饰用的模式由核心层认定的 token 集现算，而不是在这里再写一遍匹配规则。
- * 规则只有一份，在 core/crossrefs.ts。
+ * The decoration pattern is built from the token set the core layer accepted,
+ * rather than re-deriving the matching rules here. There is one rule, and it
+ * lives in core/crossrefs.ts.
  */
 function refPattern(tokens: string[]): RegExp | null {
   if (!tokens.length) return null
   const alt = tokens
     .slice()
-    .sort((a, b) => b.length - a.length) // 长的优先，避免 G1 抢在 G12 前面
+    .sort((a, b) => b.length - a.length) // Longest first, so G1 does not shadow G12
     .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .join('|')
   return new RegExp(`(?<![A-Za-z0-9_])(${alt})(?![A-Za-z0-9_])`, 'g')
@@ -67,7 +74,7 @@ function makeRef(doc: Document, raw: string, target: string, resolved: boolean):
     el.setAttribute('role', 'button')
     el.setAttribute('tabindex', '0')
   } else {
-    el.title = `文档里没有 ${raw} 这一节——可能是重构时漏改的引用`
+    el.title = `No section ${raw} in this document — possibly a reference missed during a refactor`
   }
   return el
 }
@@ -104,7 +111,7 @@ function decorate(root: HTMLElement): void {
     for (const text of targets) {
       const parent = text.parentNode
       if (!parent) continue
-      // 从后往前切，前面的切分才不会让后面的偏移量失效
+      // Split back-to-front so earlier splits do not invalidate later offsets
       const matches = [...text.data.matchAll(pattern)].reverse()
       for (const m of matches) {
         const start = m.index
@@ -124,8 +131,9 @@ function decorate(root: HTMLElement): void {
 }
 
 /**
- * 术语装饰。每个容器（≈ 一节）只标每个术语的第一次出现，
- * 并且跳过定义它的那一节——你已经在那儿了，不需要指路回自己。
+ * Term decoration. Marks only the first occurrence of each term per container
+ * (roughly, per section), and skips the section that defines it — you are
+ * already there; no need to point home.
  */
 function decorateTerms(root: HTMLElement, doc: Document): void {
   const terms = glossary.value
@@ -168,7 +176,8 @@ function decorateTerms(root: HTMLElement, doc: Document): void {
   }
 }
 
-/** 悬停延时：太快会在鼠标划过时乱闪，太慢又显得迟钝 */
+/** Hover delay: too short and it flickers as the pointer sweeps past; too long
+ * and it feels sluggish */
 const HOVER_DELAY = 180
 
 function attach(root: HTMLElement): () => void {
@@ -198,7 +207,7 @@ function attach(root: HTMLElement): () => void {
   const onOut = (event: Event) => {
     if (!hit(event)) return
     window.clearTimeout(hoverTimer)
-    // 排期而非立即关闭：鼠标正在往卡片上移动的路上
+    // Schedule rather than close: the pointer may be on its way to the card
     scheduleHide()
   }
 

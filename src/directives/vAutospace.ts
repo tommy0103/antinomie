@@ -2,19 +2,20 @@ import type { Directive } from 'vue'
 import { prefs } from '../state/usePrefs'
 
 /**
- * 中英文之间自动补空格。
+ * Automatic spacing between CJK and Latin runs.
  *
- * 「读 Part B 里 FD / 依赖理论那几章」——不加空格时，汉字与拉丁字母贴在一起，
- * 视觉上黏成一团。几乎所有 markdown 渲染器都不处理这件事。
+ * Without it, Han characters and Latin letters sit flush against each other and
+ * visually congeal. Almost no markdown renderer handles this.
  *
- * 这里不往文本里插入真的空格字符，而是插入一个空的 <span class="hws">，
- * 用 margin 制造间距。理由：插入真空格会污染复制出来的文本，也会破坏
- * 全文检索的匹配位置——一个只读阅读器不该悄悄改写原文。
+ * No real space character is inserted into the text; an empty
+ * `<span class="hws">` is, and the gap comes from its margin. Reason: real
+ * spaces would pollute copied text and shift match offsets in full-text search.
+ * A read-only reader should not quietly rewrite the source.
  */
 
 const CJK = '\\u2E80-\\u2EFF\\u3000-\\u303F\\u3040-\\u30FF\\u3200-\\u33FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF'
 const LATIN = 'A-Za-z0-9'
-// 这些标点贴着汉字时也需要一点呼吸空间
+// These marks also need breathing room when flush against Han characters
 const LATIN_EDGE = '@#$%^&*=+\\\\/|~`'
 
 const CJK_THEN_LATIN = new RegExp(`([${CJK}])(?=[${LATIN}${LATIN_EDGE}])`, 'g')
@@ -35,7 +36,7 @@ function shouldSkip(node: Node): boolean {
   return false
 }
 
-/** 找出一个文本节点里所有需要插入间距的偏移量 */
+/** Offsets within a text node where a gap should be inserted */
 function boundaries(text: string): number[] {
   const offsets = new Set<number>()
   for (const m of text.matchAll(CJK_THEN_LATIN)) offsets.add(m.index + m[1].length)
@@ -66,7 +67,7 @@ function apply(root: HTMLElement): void {
   for (const text of targets) {
     const parent = text.parentNode
     if (!parent) continue
-    // 从后往前切，避免前面的切分让后面的偏移量失效
+    // Split back-to-front so earlier splits do not invalidate later offsets
     const offsets = boundaries(text.data).reverse()
     for (const offset of offsets) {
       const tail = text.splitText(offset)
@@ -92,9 +93,10 @@ function schedule(el: HTMLElement): void {
 }
 
 /**
- * markstream 会异步补渲染（Shiki 高亮、Mermaid 图、表格测量），所以一次性处理
- * 不够，需要跟着 DOM 变化补。观察器只对新出现的文本节点生效——已处理的节点
- * 记在 WeakSet 里，因此不会自激。
+ * markstream renders asynchronously in places (Shiki highlighting, Mermaid
+ * diagrams, table measurement), so a single pass is not enough; the observer
+ * keeps up with DOM changes. It only acts on newly appearing text nodes —
+ * processed ones are held in a WeakSet, so it never re-triggers itself.
  */
 export const vAutospace: Directive<HTMLElement> = {
   mounted(el) {

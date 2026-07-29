@@ -2,30 +2,32 @@ import { hashString } from './ids'
 import type { DocumentStructure, Section } from './types'
 
 /**
- * 可勾选条目抽取。
+ * Checkable item extraction.
  *
- * 一份阅读清单的终局不是「读完它」，而是「从里面挑出该做的事」。文档里那些
- * 加粗开头的列表项就是这些事——但 markdown 把它们渲染成了正文里彼此无关的
- * 几十行，既不能勾选，也没法一览。
+ * The endgame of a reading list is not "finish reading it" but "pick out what to
+ * act on". The bold-led list items are exactly those things — but markdown
+ * renders them as dozens of unrelated lines, neither checkable nor surveyable.
  *
- * 这里不去猜哪条是文献、哪条是术语：按所属节分组之后，分组本身就提供了语义
- * （「读什么」下面的是文献，「关键词汇」下面的是术语）。kind 只是一个用于排版
- * 强弱的启发式，判错了也不影响可用性。
+ * No attempt is made to guess which entry is a citation and which is a term:
+ * once grouped by the section they belong to, the grouping itself supplies the
+ * semantics (items under "What to read" are citations, items under "Key
+ * vocabulary" are terms). `kind` is only a typographic-weight heuristic; getting
+ * it wrong costs nothing.
  */
 
 export type ItemKind = 'reference' | 'term' | 'item'
 
 export interface DocItem {
   id: string
-  /** 加粗部分，已剥离行内标记 */
+  /** The bold portion, with inline markup stripped */
   label: string
-  /** 该条目的其余内容，含续行 */
+  /** The rest of the entry, including continuation lines */
   detail: string
   url: string | null
   year: number | null
   kind: ItemKind
   line: number
-  /** 最深的所属节，通常就是「读什么」这类伪标题 */
+  /** Deepest owning section — usually a pseudo-heading such as "What to read" */
   parentId: string | null
   parentTitle: string
   topSectionId: string | null
@@ -58,7 +60,7 @@ function classify(boldRaw: string, detail: string): ItemKind {
   const hasAuthors = /[A-Z][a-zà-ÿ]+(?:\s+(?:&|et al\.?|and)\s+|,\s*)[A-Z]/.test(boldRaw)
   if (hasYear || hasQuotedTitle || hasVenue || (hasAuthors && boldRaw.length > 14)) return 'reference'
 
-  // 「**negative variability**：先建 150% 模型」这类是术语解释
+  // A leading bold term followed by a colon is a definition, not a citation
   const isDefinition = /^\s*[：:—-]/.test(detail)
   if (isDefinition && strip(boldRaw).length <= 28) return 'term'
 
@@ -108,7 +110,8 @@ export function extractItems(structure: DocumentStructure): DocItem[] {
     const bold = content.match(LEADING_BOLD_RE)
     if (!bold) continue
 
-    // 收集续行：缩进比列表标记更深、且未遇到空行或同级条目
+    // Collect continuation lines: indented deeper than the marker, until a blank
+    // line or a sibling item
     const parts = [content.slice(bold[0].length)]
     let j = i + 1
     for (; j < lines.length; j++) {
@@ -134,16 +137,17 @@ export function extractItems(structure: DocumentStructure): DocItem[] {
     items.push({
       id: `i${hashString(`${label}${i}`)}`,
       label,
-      // 加粗标题之后紧跟的连接标点（「，_The Computer Journal_」）不该出现在说明开头
+      // A connective punctuation right after the bold label (", _The Computer
+      // Journal_") should not lead the detail text
       detail: strip(detailRaw).replace(/^[：:—\-–,，、；;\s]+/, ''),
       url: urlMatch ? (urlMatch[1] ?? urlMatch[2] ?? urlMatch[3] ?? null) : null,
       year: yearMatch ? Number(`${yearMatch[1]}${yearMatch[2]}`) : null,
       kind: classify(bold[1], parts[0] ?? ''),
       line: i,
       parentId: deep?.id ?? null,
-      parentTitle: deep?.title ?? '（引言）',
+      parentTitle: deep?.title ?? '(preamble)',
       topSectionId: top?.id ?? null,
-      topSectionTitle: top?.title ?? '（引言）',
+      topSectionTitle: top?.title ?? '(preamble)',
     })
   }
 
@@ -153,7 +157,7 @@ export function extractItems(structure: DocumentStructure): DocItem[] {
 export interface ItemGroup {
   sectionId: string | null
   title: string
-  /** 该组内按最深所属节再分的小组标题，如「读什么」 */
+  /** Sub-groups within this group, keyed by the deepest owning section */
   subgroups: Array<{ title: string; items: DocItem[] }>
   total: number
 }

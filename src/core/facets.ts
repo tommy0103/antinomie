@@ -1,27 +1,30 @@
 import type { DocumentStructure, Section } from './types'
 
 /**
- * 重复 schema 检测。
+ * Repeated-schema detection.
  *
- * 观察：agent 生成的长文档是按模板产出的，因此各个大节的内部小标题高度重复
- * （本项目样例里，14 个大节中有 10 个以上都带着「为什么和你有关 / 读什么 /
- * 带走什么」这三段）。这意味着这类文档表面是散文，实质是一张表——
- * 行是大节，列是这些重复出现的字段。
+ * The observation: long agent-generated documents are produced from a template,
+ * so the sub-headings inside each major section repeat heavily. In the bundled
+ * sample, 14 of 19 sections carry the same three fields. Which means a document
+ * of this kind is prose on the surface and a table underneath — sections are
+ * rows, and the repeated fields are columns.
  *
- * 一旦识别出这些「列」，就可以把文档按列重新投影：只看全文的「带走什么」，
- * 十分钟拿到全文的结论，再决定回头精读哪几节。
+ * Once those columns are identified the document can be re-projected along one
+ * of them: read only "what to take away" across the whole document, get the
+ * conclusions in ten minutes, then decide which sections deserve a close read.
  *
- * 这里不需要任何语义理解，纯字符串频次统计即可，毫秒级、确定性、可离线。
+ * No semantic understanding is needed. Plain string frequency counting:
+ * millisecond-fast, deterministic, offline.
  */
 
 export interface Facet {
-  /** 归一化后的键 */
+  /** Normalised key */
   key: string
-  /** 显示用标签，取出现次数最多的那个原始写法 */
+  /** Display label: the most frequent original spelling */
   label: string
-  /** 有多少个顶层节包含这个字段 */
+  /** How many top-level sections contain this field */
   count: number
-  /** 覆盖率 = count / 顶层节总数 */
+  /** Coverage = count / number of top-level sections */
   coverage: number
 }
 
@@ -30,16 +33,16 @@ export interface FacetSlice {
   child: Section
 }
 
-/** 判定为 schema 字段所需的最低出现次数 */
+/** Minimum occurrences before something counts as a schema field */
 const MIN_COUNT = 3
-/** 低于这个覆盖率的字段不展示——偶然重复三次不构成一张「列」 */
+/** Below this coverage it is not shown: three coincidental repeats are not a column */
 const MIN_COVERAGE = 0.25
 
 function normalizeKey(title: string): string {
   return title
     .trim()
     .replace(/[：:]\s*$/, '')
-    // 去掉尾部的括注：「工程侧（先读，能立刻用）」与「工程侧」应当归为一列
+    // Drop a trailing parenthetical: "Engineering (read first)" and "Engineering" are one column
     .replace(/[（(【[][^）)】\]]*[）)】\]]\s*$/, '')
     .trim()
     .toLowerCase()
@@ -52,7 +55,8 @@ export function detectFacets(structure: DocumentStructure): Facet[] {
   const buckets = new Map<string, { count: number; labels: Map<string, number> }>()
 
   for (const section of structure.sections) {
-    // 只看直接子节：schema 字段是「大节的内部结构」，不是任意深度的巧合重名
+    // Direct children only: a schema field is a section's internal structure,
+    // not a coincidental name match at arbitrary depth
     const seenInSection = new Set<string>()
     for (const child of section.children) {
       const key = normalizeKey(child.title)
@@ -80,7 +84,7 @@ export function detectFacets(structure: DocumentStructure): Facet[] {
   return facets.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
 }
 
-/** 取出某个字段在全文各节里的切片，用于分面视图 */
+/** Slice one field out of every section, for the facet view */
 export function sliceByFacet(structure: DocumentStructure, key: string): FacetSlice[] {
   const slices: FacetSlice[] = []
   for (const section of structure.sections) {
@@ -90,7 +94,7 @@ export function sliceByFacet(structure: DocumentStructure, key: string): FacetSl
   return slices
 }
 
-/** 缺这个字段的节。分面视图必须把它们说出来，否则「看全了」是个错觉。 */
+/** Sections lacking this field. The facet view must name them, or "I saw it all" is an illusion. */
 export function sectionsMissingFacet(structure: DocumentStructure, key: string): Section[] {
   return structure.sections.filter(
     (section) => !section.children.some((c) => normalizeKey(c.title) === key),

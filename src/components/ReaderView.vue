@@ -11,8 +11,9 @@ const scroller = ref<HTMLElement | null>(null)
 let observer: IntersectionObserver | null = null
 
 /**
- * 滚动跟随。用 IntersectionObserver 盯住每个顶层节的标题行，
- * 取最靠近视口顶部的那个作为「当前所在」，供大纲高亮。
+ * Scroll following. An IntersectionObserver watches each top-level heading row;
+ * the one nearest the top of the viewport is taken as the current position and
+ * highlighted in the outline.
  */
 function observeSections() {
   observer?.disconnect()
@@ -27,7 +28,8 @@ function observeSections() {
       if (visible.length) {
         const id = visible[0].target.id.replace(/^section-/, '')
         visibleId.value = id
-        // 顺便推进「读到过的最远处」——不做手动标记的文档靠它算进度
+        // Also advance the furthest-reached marker: documents without manual
+        // marks derive their progress from it
         notePosition(docStructure.value?.sections ?? [], id, root.scrollTop)
       }
     },
@@ -70,7 +72,7 @@ defineExpose({ scroller })
       </div>
 
       <footer class="doc-foot meta">
-        文档结束 · 共 {{ docStructure.sections.length }} 节
+        End of document · {{ docStructure.sections.length }} sections
       </footer>
     </article>
   </div>
@@ -107,8 +109,8 @@ defineExpose({ scroller })
 
 .doc-lead {
   padding-left: 10px;
-  /* 引言比正文略小一档。必须同时改 markstream 的 token，
-     否则它在自己的节点上重设 font-size，继承拿不到。 */
+  /* The preamble sits one step below body text. markstream's token has to be set
+     too, since it re-declares font-size on its own nodes and inheritance cannot reach it. */
   --ms-text-body: calc(var(--size-body) * 0.94);
   font-size: calc(var(--size-body) * 0.94);
   color: var(--ink-soft);

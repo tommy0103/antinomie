@@ -7,19 +7,23 @@ import { revealSection } from './useReadState'
 import { cursorId, focusMode, scrollToSection, visibleId } from './useUi'
 
 /**
- * 文档内引用的界面状态。
+ * UI state for in-document references.
  *
- * 核心主张：**读到 `§4.1` 或读到「override」时，不该被迫离开当前位置。**
+ * Core claim: **reaching `§4.1`, or reaching the word "override", should not
+ * force you to leave your current position.**
  *
- * 这里合并了两种触发方式，因为它们是同一个需求：
- *   - `§4.1` 是**显式引用**，作者明确在指路
- *   - `override` 是**隐式引用**，作者假定你还记得 §5.6 定义过它
+ * Two triggers are merged here because they are one need:
+ *   - `§4.1` is an **explicit reference**; the author is pointing
+ *   - `override` is an **implicit reference**; the author assumes you remember
+ *     it was defined in §5.6
  *
- * 隐式那种更耗人——你甚至不确定这个词是不是被定义过。而两者最终都解析到
- * 同一种东西（一个 Section），所以共用同一套悬停预览与返回栈。
+ * The implicit kind is harder — you are not even sure the word was ever
+ * defined. Both resolve to the same thing (a Section), so they share one hover
+ * preview and one return stack.
  *
- * 「读着读着得回头重读」在设计文档里往往不是注意力涣散，而是被引用逼的：
- * 你是主动翻回去查的，代价是丢失阅读位置。所以第一优先是**就地预览**。
+ * "I keep having to re-read" in a design document is usually not wandering
+ * attention but references forcing the issue: you went back deliberately, at
+ * the cost of your position. Hence **preview in place** comes first.
  */
 
 export const crossrefs = computed(() =>
@@ -34,30 +38,34 @@ export const glossaryByTerm = computed(() => glossaryIndex(glossary.value))
 
 export interface PreviewState {
   section: Section
-  /** 触发预览的元素在视口里的位置 */
+  /** Viewport rect of the element that triggered the preview */
   anchor: DOMRect
   backlinks: CrossRef[]
-  /** 显式的 §N 引用，还是隐式的术语 */
+  /** An explicit §N reference, or an implicit term */
   kind: 'ref' | 'term'
-  /** kind 为 term 时，它在全文出现了多少次 */
+  /** For a term: how many times it occurs across the document */
   usages?: number
 }
 
 export const preview = ref<PreviewState | null>(null)
 
 /**
- * 就地展开。
+ * Inline expansion.
  *
- * 悬停预览解决「看一眼就够」，返回栈解决「得跳过去读完」，这一条解决中间那段：
- * **要一直看着它，同时继续读手上这段。**
+ * Hover preview covers "a glance is enough"; the return stack covers "I have to
+ * go there and read it". This covers the case in between: **I need to keep
+ * looking at it while continuing to read what I am on.**
  *
- * 之前这个需求做成了侧栏（钉住），失败了。失败的原因不是概念错，是形式错：
- * 侧栏里是 340px 宽、更小字号、行断得完全不同的另一个版本——你不是在对照，
- * 是在看同一份内容的两种排版，眼睛还得横跨半个屏幕重新建立方位。
- * 它本质上是「文档的第二个、更差的副本」。
+ * This need was first built as a sidebar (pinning) and failed. Not because the
+ * concept was wrong, but because the form was: a sidebar shows a 340px-wide
+ * copy at a smaller size with entirely different line breaks — that is not
+ * comparison, it is the same content in two layouts, with the eye crossing half
+ * the screen to re-orient. It amounts to a second, worse copy of the document.
  *
- * 就地展开把目标节**插进你正在读的位置**：同样的宽度、同样的字号、同样的排版，
- * 眼动距离为零。更重要的是它不要求新习惯——你本来就在悬停看预览，这只是多按一下。
+ * Inline expansion splices the target **into the position you are reading**:
+ * same width, same type size, same layout, zero eye travel. More importantly it
+ * demands no new habit — you were already hovering for the preview; this is one
+ * more click.
  */
 export interface Expansion {
   id: string
@@ -66,7 +74,8 @@ export interface Expansion {
 
 export const expansions = ref<Expansion[]>([])
 
-/** 能容纳展开块的块级祖先。插在段落中间会把一句话劈开。 */
+/** Block-level ancestor that can host the expansion. Inserting mid-paragraph
+ * would split a sentence in half. */
 const BLOCK_TAGS = new Set(['P', 'LI', 'TD', 'TH', 'BLOCKQUOTE', 'PRE', 'DIV', 'TABLE'])
 
 function blockAncestor(el: HTMLElement): HTMLElement | null {
@@ -81,7 +90,7 @@ function blockAncestor(el: HTMLElement): HTMLElement | null {
 
 let seq = 0
 
-/** 在触发元素所在的块之后插一个占位符，交给 Vue 用 Teleport 填内容 */
+/** Insert a placeholder after the trigger's block; Vue fills it via Teleport */
 export function expandHere(section: Section, anchor: HTMLElement): void {
   const block = blockAncestor(anchor)
   if (!block || !block.parentNode) return
@@ -98,7 +107,8 @@ export function expandHere(section: Section, anchor: HTMLElement): void {
 
 export function collapseExpansion(id: string): void {
   expansions.value = expansions.value.filter((e) => e.id !== id)
-  // Teleport 卸载之后才移除占位符，否则会在 Vue 手里把节点抽走
+  // Remove the placeholder only after Teleport has unmounted, or the node would
+  // be pulled out from under Vue
   requestAnimationFrame(() => {
     document.querySelector(`[data-expand="${id}"]`)?.remove()
   })
@@ -109,19 +119,21 @@ export function collapseAllExpansions(): void {
 }
 
 /**
- * 返回栈。
+ * Return stack.
  *
- * 预览解决「看一眼就够」的情况，返回栈解决剩下的：确实需要跳过去读完整的那一节。
- * 没有返回栈的跳转是单向的——跳过去之后原来的位置就丢了，而「跟着引用翻过去、
- * 然后回不来」正是这类文档里丢失阅读位置的主要途径。
+ * Preview covers "a glance is enough"; this covers the rest — actually needing
+ * to go and read that section. A jump without a return path is one-way: your
+ * position is gone, and "followed a reference, could not get back" is the main
+ * way reading position is lost in these documents.
  *
- * 记的是**精确滚动位置**而不是节 id：回到节的开头和回到你刚才那一行是两回事，
- * 后者才叫回来。
+ * What is recorded is the **exact scroll offset**, not a section id: returning
+ * to the top of a section and returning to the line you left are different
+ * things, and only the latter counts as getting back.
  */
 export interface NavEntry {
   sectionId: string | null
   scrollTop: number
-  /** 返回按钮上显示的去处 */
+  /** Destination shown on the back button */
   label: string
 }
 
@@ -133,15 +145,16 @@ function activeScroller(): HTMLElement | null {
 
 function currentEntry(): NavEntry {
   const structure = docStructure.value
-  // 标签要写「你刚才在看哪」，所以优先取滚动位置对应的节。
-  // cursorId 是键盘光标，用鼠标滚动时它根本不动——拿它当标签会写错去处，
-  // 而写清去处正是这个按钮存在的全部意义。
+  // The label should say where you actually were, so prefer the section matching
+  // the scroll position. cursorId is the keyboard cursor and does not move at all
+  // when scrolling by mouse — using it would name the wrong destination, and
+  // naming the destination is the whole point of this button.
   const here = visibleId.value ?? cursorId.value
   const at = structure?.flat.find((s) => s.id === here) ?? null
   return {
     sectionId: here,
     scrollTop: activeScroller()?.scrollTop ?? 0,
-    label: at?.title ?? '原处',
+    label: at?.title ?? 'where you were',
   }
 }
 
@@ -186,17 +199,19 @@ export function showTermPreview(term: string, anchor: DOMRect): void {
   }
 }
 
-/** 术语跳转：目标同样是一个 Section，走的是同一条返回栈 */
+/** Term jump: the target is also a Section, and it uses the same return stack */
 export function gotoTerm(term: string): void {
   const entry = glossaryByTerm.value.get(term.toLowerCase())
   if (entry) gotoSection(entry.section)
 }
 
 /**
- * 关闭预览要有宽限期。
+ * Closing the preview needs a grace period.
  *
- * 鼠标从 `§5.3` 移向卡片的路上，必然会先离开触发元素——如果那一刻立刻关掉，
- * 卡片上的按钮就永远点不到。所以离开时只是**排期**关闭，进入卡片则取消排期。
+ * On its way from `§5.3` to the card, the pointer necessarily leaves the
+ * trigger first — closing at that instant makes the card's buttons impossible
+ * to click. So leaving only **schedules** the close, and entering the card
+ * cancels it.
  */
 let hideTimer: number | undefined
 
@@ -216,14 +231,16 @@ export function cancelHide(): void {
   window.clearTimeout(hideTimer)
 }
 
-/** 换文档时展开块必须清空——它们指向的是上一份文档的节 */
+/** Expansions must be cleared when switching documents: they point at sections
+ * of the previous one */
 watch(docStructure, () => {
   expansions.value = []
   document.querySelectorAll('.xref-slot').forEach((el) => el.remove())
   navStack.value = []
 })
 
-/** 预览不够时才跳转。跳转会展开目标节及其祖先，避免跳过去看到一片折叠。 */
+/** Jump only when preview is not enough. Expands the target and its ancestors,
+ * so the jump does not land on a wall of collapsed sections. */
 export function gotoRef(target: string): void {
   const section = sectionForRef(target)
   if (section) gotoSection(section)
@@ -233,7 +250,7 @@ function gotoSection(section: Section): void {
   const structure = docStructure.value
   if (!structure) return
 
-  // 先把当前位置压栈，再跳——顺序反了就记成目标位置了
+  // Push the current position before jumping — the other order records the target
   navStack.value.push(currentEntry())
   hidePreview()
   focusMode.value = false
@@ -242,7 +259,7 @@ function gotoSection(section: Section): void {
   requestAnimationFrame(() => scrollToSection(section.id))
 }
 
-/** 供正文里的取词预览用：目标节的开头几句 */
+/** For the preview card: the opening sentences of the target section */
 export function excerptOf(section: Section, max = 140): string {
   const text = (section.body || section.content)
     .split('\n')

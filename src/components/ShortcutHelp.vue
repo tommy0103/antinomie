@@ -3,48 +3,48 @@ import { helpOpen } from '../state/useUi'
 
 const groups = [
   {
-    title: '导航',
+    title: 'Navigation',
     rows: [
-      { keys: ['j'], label: '下一节' },
-      { keys: ['k'], label: '上一节' },
-      { keys: ['g'], label: '回到开头' },
-      { keys: ['G'], label: '跳到结尾' },
-      { keys: ['1', '…', '9'], label: '跳到第 N 节' },
-      { keys: ['n'], label: '跳到下一个未读的节' },
+      { keys: ['j'], label: 'Next section' },
+      { keys: ['k'], label: 'Previous section' },
+      { keys: ['g'], label: 'Jump to start' },
+      { keys: ['G'], label: 'Jump to end' },
+      { keys: ['1', '…', '9'], label: 'Jump to section N' },
+      { keys: ['n'], label: 'Jump to the next unread section' },
     ],
   },
   {
-    title: '阅读',
+    title: 'Reading',
     rows: [
-      { keys: ['space'], label: '展开 / 折叠当前节' },
-      { keys: ['x'], label: '标记已读' },
-      { keys: ['s'], label: '标记跳过' },
-      { keys: ['e'], label: '全部展开' },
-      { keys: ['c'], label: '全部折叠' },
+      { keys: ['space'], label: 'Expand / collapse current section' },
+      { keys: ['x'], label: 'Mark read' },
+      { keys: ['s'], label: 'Mark skipped' },
+      { keys: ['e'], label: 'Expand all' },
+      { keys: ['c'], label: 'Collapse all' },
     ],
   },
   {
-    title: '专注模式',
+    title: 'Focus mode',
     rows: [
-      { keys: ['↵'], label: '进入：一次只读一节' },
-      { keys: ['j', 'k'], label: '下一节 / 上一节' },
-      { keys: ['x'], label: '读完了，自动进入下一节' },
-      { keys: ['s'], label: '跳过，自动进入下一节' },
-      { keys: ['esc'], label: '回到大纲' },
+      { keys: ['↵'], label: 'Enter: one section at a time' },
+      { keys: ['j', 'k'], label: 'Next / previous section' },
+      { keys: ['x'], label: 'Done — advance to the next section' },
+      { keys: ['s'], label: 'Skip — advance to the next section' },
+      { keys: ['esc'], label: 'Back to the outline' },
     ],
   },
   {
-    title: '界面',
+    title: 'Interface',
     rows: [
-      { keys: ['o'], label: '大纲栏' },
-      { keys: ['l'], label: '条目清单' },
-      { keys: ['/'], label: '搜索' },
-      { keys: ['f'], label: '切换到下一个分面' },
-      { keys: ['t'], label: '切换主题' },
-      { keys: ['?'], label: '本帮助' },
-      { keys: ['⌫'], label: '跟着引用跳转后，回到原处' },
-      { keys: ['esc'], label: '收起所有就地展开的内容' },
-      { keys: ['esc'], label: '关闭浮层 / 回到全文' },
+      { keys: ['o'], label: 'Outline rail' },
+      { keys: ['l'], label: 'Item checklist' },
+      { keys: ['/'], label: 'Search' },
+      { keys: ['f'], label: 'Cycle to the next facet' },
+      { keys: ['t'], label: 'Toggle theme' },
+      { keys: ['?'], label: 'This help' },
+      { keys: ['⌫'], label: 'Return after following a reference' },
+      { keys: ['esc'], label: 'Collapse all inline expansions' },
+      { keys: ['esc'], label: 'Close overlay / back to full text' },
     ],
   },
 ]
@@ -54,7 +54,7 @@ const groups = [
   <div v-if="helpOpen" class="overlay-backdrop" @click.self="helpOpen = false">
     <div class="help">
       <header class="help-head">
-        <h2>快捷键</h2>
+        <h2>Keyboard shortcuts</h2>
         <button class="icon-button" @click="helpOpen = false">
           <svg viewBox="0 0 16 16" width="14" height="14">
             <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />

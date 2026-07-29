@@ -1,168 +1,212 @@
 # Antinomie
 
-一个只读的 Markdown 阅读器原型。
+A read-only Markdown reader prototype.
 
-主张只有一句：**默认不展开。大纲即文档，正文是按需展开的抽屉。**
+One claim: **collapsed by default. The outline is the document, and the prose is
+a drawer you open on demand.**
 
-![左：markstream 默认渲染。右：Antinomie](docs/comparison.png)
+![Left: markstream's default rendering. Right: Antinomie](docs/comparison.png)
 
-同一份文档。左边是把它直接交给 [markstream-vue](https://github.com/Simon-He95/markstream-vue)
-渲染、只用该库自带样式的结果（`plain.html`，仓库里可自行复现）；右边是本项目。
-一屏看到 1/19 节 vs 11/19 节，全文 14 屏 vs 2 屏。
+The same document. On the left it is handed straight to
+[markstream-vue](https://github.com/Simon-He95/markstream-vue) with only that
+library's own styles (`plain.html`, reproducible from this repo); on the right,
+this project. 1/19 sections visible on one screen versus 11/19; 14 screens of
+scrolling versus 2.
 
-![同一渲染器，只有默认视图不同](docs/comparison-structure.png)
+![Same renderer, only the default view differs](docs/comparison-structure.png)
 
-这一张把变量隔离出来：两边都是本项目、同一套排版，唯一的差别是打开时展开还是折叠。
+This one isolates the variable: both halves are this project with identical
+typography, and the only difference is whether sections start expanded or collapsed.
 
-顺带一个诚实的数字：**本项目的排版把文档拉长了 2.3 倍**（30510px vs 12982px）——
-更宽的行距、更窄的行宽、更大的块间距都要用垂直空间换。是折叠把它赢回来的。
+An honest number while we are here: **this project's typography makes the
+document 2.3× longer** (30510px vs 12982px) — looser leading, a narrower measure
+and larger block spacing are all paid for in vertical space. Folding is what wins
+it back.
 
 ---
 
-## 为什么
+## Why
 
-起因是一份 agent 产出的长文档（400 多行、19 个大节、60 多条参考条目）在普通 markdown
-渲染器里读不完。诊断出来的根因不是渲染质量差，而是：
+It started with a long agent-generated document (400+ lines, 19 major sections,
+60+ reference entries) that was not getting finished in an ordinary markdown
+renderer. The diagnosis was not poor rendering quality:
 
-> 信息结构是二维的（参考书：随机访问 + 多次回访），消费界面是一维的（只能往下滚）。
+> The information is two-dimensional (a reference work: random access, revisited
+> often) while the interface is one-dimensional (scroll down, and that is all).
 
-这类文档还有三个可以被机器利用的特征：
+Documents of this kind have three further properties a machine can exploit:
 
-1. **内部 schema 高度重复。** agent 是按模板生成的，各大节的小标题几乎一样
-   （内置样例里 19 节中有 14 节都带着「为什么绕不开 / 读什么 / 带走什么」）。
-   这意味着它表面是散文，实质是一张表——行是大节，列是这些重复字段。
-2. **文档自述了优先级**（★ 标记、「选读」、「如果只挑三样」）。
-3. **它是一份待办清单**，天然需要「已读 / 跳过 / 未读」状态，而 markdown
-   阅读器不提供任何状态。
+1. **The internal schema repeats heavily.** Agents generate from a template, so
+   the sub-headings inside each major section are nearly identical (14 of the 19
+   sections in the bundled sample carry the same three fields). Which means the
+   document is prose on the surface and a table underneath — sections are rows,
+   the repeated fields are columns.
+2. **The document states its own priorities** (★ markers, "optional", "if you
+   only pick three").
+3. **It is a to-do list**, so it naturally wants read / skipped / unread state —
+   which no markdown reader offers.
 
-## 做了什么
+## What it does
 
-**它不是一个「有很多功能的阅读器」，是一个「按文档形态组装出不同阅读器」的东西。**
-每个能力必须回答「对这个场景，我凭什么成立」，答不上来就整个从界面消失——不是灰掉、
-不是藏进二级菜单。判定结果与理由摊在设置面板里。
+**This is not "a reader with a lot of features". It is a thing that assembles a
+different reader per document shape.** Every capability has to answer "on what
+grounds does this hold for this scenario"; if it cannot, it disappears from the
+UI entirely — not greyed out, not buried in a submenu. The verdicts and their
+reasons are laid out in the settings panel.
 
-| 能力 | 参考清单 | 设计文档 | |
+| Capability | Reference list | Design doc | |
 |---|:-:|:-:|---|
-| 排版基座 · 大纲 · 检索 · 节元信息 | ● | ● | 普适，不设开关 |
-| **大纲即文档** | ● | ○ | 打开时全部折叠，19 个大节两屏看完 |
-| **读到哪了** | ● | ● | 清单按标记计数，论证型按滚动自动记录 |
-| **每节三态标记** | ● | ○ | 「跳过某一节论证」讲不通 |
-| **条目勾选** | ● | ○ | 论证型的列表项是论点，不是待办 |
-| **分面重投影** | ● | ○ | 检测到重复 schema 才出现 |
-| **交叉引用** | ○ | ● | 悬停预览 / 就地展开 / 跳转带返回栈 / 悬空引用检测 |
-| **术语表** | ○ | ● | 文档自定义并反复使用的词，指回定义处 |
+| Typography · outline · search · section metadata | ● | ● | Universal, no switch |
+| **Outline as document** | ● | ○ | Collapsed on open; 19 sections in two screens |
+| **Reading position** | ● | ● | From marks in a list, from scrolling in prose |
+| **Per-section marks** | ● | ○ | "Skip this section of the argument" does not parse |
+| **Item checklist** | ● | ○ | List items in prose are arguments, not tasks |
+| **Facet re-projection** | ● | ○ | Only when a repeated schema is detected |
+| **Cross-references** | ○ | ● | Hover preview / inline expansion / return stack / dangling detection |
+| **Glossary** | ○ | ● | Words the document defines and reuses, pointing back to the definition |
 
-全部检测都是**纯字符串统计**，不调用任何模型：毫秒级、确定性、可离线。
+Every detector is **plain string statistics**, no model calls: millisecond-fast,
+deterministic, offline.
 
-## 跑起来
+## Running it
 
 ```bash
 pnpm install
 pnpm dev      # http://127.0.0.1:5180
 ```
 
-启动时载入内置样例（`src/assets/sample-writing-a-language.md`，一份公开的编译器/语言实现书单）。
-拖一个 `.md` 进窗口可换文档，阅读状态按文件名存在 localStorage 里。
+Starts with the bundled sample (`src/assets/sample-writing-a-language.md`, a
+public reading list on compilers and language implementation — the content is in
+Chinese, which is also what the CJK typography work is calibrated against). Drop
+a `.md` on the window to switch documents; reading state is keyed by filename in
+localStorage.
 
-`http://127.0.0.1:5180/plain.html` 是**朴素对照页**：同一份文档交给 markstream 裸渲染，
-只用它自带的样式。上面那张对比图的左半边就是它。改完 `styles/` 之后开一眼，
-就知道自己那一层到底改动了什么。
+`http://127.0.0.1:5180/plain.html` is the **control page**: the same document
+rendered bare by markstream with only its own styles. It is the left half of the
+comparison image above. After editing `styles/`, open it and compare to see what
+this layer actually changed.
 
-## 架构
+## Architecture
 
-**结构层由本项目拥有，[markstream-vue](https://github.com/Simon-He95/markstream-vue) 只当叶子渲染器。**
+**This project owns the structure layer;
+[markstream-vue](https://github.com/Simon-He95/markstream-vue) is only a leaf
+renderer.**
 
-我们先对原始 markdown 做一次 fence-aware 的标题扫描，切成节树，每节持有自己的原文切片；
-每节正文再交给 `<MarkdownRender>` 独立渲染。折叠 = 不渲染那一节，因此首屏只渲染 19 个标题行。
+The raw markdown is scanned once, fence-aware, for headings and cut into a
+section tree, each section holding its own slice of the source. Each section's
+prose then goes to a separate `<MarkdownRender>`. Folding means not rendering
+that section at all, so the first screen only renders 19 heading rows.
 
 ```
 src/
-  core/          纯逻辑，无 Vue 依赖
-    structure.ts   markdown → 节树（ATX / setext / 伪标题）
-    facets.ts      重复 schema 检测
-    shape.ts       文档形态识别（参考型 / 论证型）
-    capabilities.ts 按场景决定开哪些能力
-    crossrefs.ts   §N 交叉引用图 + 悬空引用检测
-    glossary.ts    自定义术语与其定义处
-    items.ts       可勾选条目抽取
-    stats.ts       字数 / 时长 / 密度
-    links.ts       外链聚合
-    search.ts      全文检索
-    ids.ts         稳定 id
-  state/         文档 / 阅读状态 / 偏好
-  platform/      文件读取抽象（为将来的桌面壳留口）
-  components/    视图
-  styles/        排版基座 + 主题 + markstream token 映射
-  directives/    中英文自动间距
+  core/          pure logic, no Vue dependency
+    structure.ts   markdown → section tree (ATX / setext / pseudo-headings)
+    facets.ts      repeated-schema detection
+    shape.ts       document shape (reference / prose)
+    capabilities.ts which capabilities this scenario justifies
+    crossrefs.ts   §N reference graph + dangling detection
+    glossary.ts    defined terms and their definition sites
+    items.ts       checkable item extraction
+    stats.ts       word counts / reading time / density
+    links.ts       external link aggregation
+    search.ts      full-text search
+    ids.ts         stable ids
+  state/         document / reading state / preferences
+  platform/      file loading abstraction (room for a desktop shell later)
+  components/    views
+  styles/        typography foundation + theme + markstream token mapping
+  directives/    CJK-Latin spacing, reference decoration, code copy
 ```
 
-### 两个值得记下来的实现细节
+### Two implementation details worth recording
 
-**伪标题识别。** 样例文档里的「为什么绕不开 / 读什么 / 带走什么」**不是 H3 标题，
-是整行加粗的段落**。agent 产出极爱用加粗代替标题。不识别它，分面检测直接失效，
-文档在结构上就是一堆没有内部层次的大节。规则很窄因而很准：整行加粗、独占一段、
-剥离标记后不超过 40 字。
+**Pseudo-heading detection.** The three repeated fields in the sample are **not
+H3 headings but whole-line bold paragraphs**. Agent output greatly prefers bold
+over a real heading. Without recognising it, facet detection fails outright and
+the document looks like a pile of sections with no internal structure. The rule
+is narrow and therefore accurate: whole-line bold, alone in its paragraph, at
+most 40 characters once markup is stripped.
 
-**与 markstream 的接法是 token 映射，不是特异性对抗。** markstream 的内部规则带
-`[data-v-*]` 属性选择器，特异性高于普通类选择器。但它暴露了 119 个设计 token，
-所以 `styles/markstream-overrides.css` 的主体是一张映射表，把它的 token 指向本项目
-的主题变量——让它按我们的尺度排版。注意映射必须落在 `.markstream-vue` 元素**自身**上，
-因为它把默认值定义在那个元素上，设在祖先会被遮蔽。
+**Integration with markstream is token mapping, not a specificity fight.**
+markstream's internal rules carry `[data-v-*]` attribute selectors and outrank
+plain class selectors. But it exposes 119 design tokens, so the bulk of
+`styles/markstream-overrides.css` is a mapping table pointing its tokens at this
+project's theme variables — letting it lay out to our scale. Note the mapping has
+to land on the `.markstream-vue` element **itself**: it declares its defaults
+there, and anything set on an ancestor is shadowed.
 
-### 第三个：默认视图不是一个固定值
+### The third: the default view is not a fixed value
 
-「默认不展开」对**参考型**文档是救命的，对**论证型**文档（设计文档、RFC、长文）
-是伤害——把一条连贯的论证折成 19 个抽屉，等于要求读者点 19 次才能读完一篇本该
-一口气读的东西。
+"Collapsed by default" is a lifesaver for **reference** documents and harmful for
+**prose** ones (design docs, RFCs, essays) — folding a continuous argument into
+19 drawers means asking the reader to click 19 times to read something meant to
+be read in one go.
 
-所以默认折叠粒度由 `core/shape.ts` 按文档形状决定：有重复字段、条目密集、节短而多
-→ 参考型 → 全折叠；否则 → 论证型 → 全展开，此时产品的价值退回到排版、大纲、
-进度与检索，那仍然是真实的价值。判定结果与依据在设置面板里写明——默认值凭空变化
-是最让人困惑的一类行为。
+So `core/shape.ts` decides the fold granularity from the document's shape:
+repeated fields, item density, many short sections → reference → collapse all;
+otherwise → prose → expand all, in which case the product falls back to
+typography, outline, progress and search, which is still real value. The verdict
+and its reasoning are spelled out in the settings panel — a default that changes
+for no visible reason is among the most confusing things software does.
 
-### 第四个：什么样的功能会落地
+### The fourth: which features actually stick
 
-这个项目试过的功能里，有一半没落地。分界线不是「有没有数据支撑」——被撤掉的那些
-同样有数据支撑。真正的分界线是：
+Roughly half the features tried here did not stick. The dividing line is not
+"backed by data" — the ones that were removed had data behind them too. The real
+line is:
 
-> **落地的都是顺着你已经在做的动作；没落地的都要求你养成一个新习惯。**
+> **What sticks rides an action you already perform. What does not demands a new habit.**
 
-| 落地了 | 撤掉了 |
+| Stuck | Removed |
 |---|---|
-| 引用悬停预览 · 就地展开 · 返回栈 | 逐段推进（按空格逐块前进） |
-| 术语表 | 钉住到侧栏 |
-| 代码块复制 | 引言常驻 |
+| Reference hover preview · inline expansion · return stack | Paragraph pacing (space to advance block by block) |
+| Glossary | Pinning to a sidebar |
+| Code block copy | Persistent preamble |
 
-你本来就会跟着 `§4.1` 看过去、本来就会在 `override` 上卡一下、本来就要把 YAML
-复制出来——这些功能只是把已有动作变便宜。而逐段推进要你按空格，钉住要你先决定
-钉什么。新习惯的成本几乎总是高于它省下的成本。
+You already follow a `§4.1`, already stall on `override`, already copy the YAML
+out — these features only make existing actions cheaper. Whereas pacing asks you
+to press space, and pinning asks you to decide what to pin first. The cost of a
+new habit almost always exceeds what it saves.
 
-「钉住」的失败还有第二层教训：需求（读 §5.5 时想同时看着 §5.3）是对的，**形式**
-错了。侧栏里是 340px 宽、更小字号、行断得完全不同的另一个版本——那不是对照，是
-同一份内容的两种排版。换成就地展开之后，宽度、字号、排版全部与正文一致，眼动距离
-为零，而且不需要新习惯。
+Pinning carries a second lesson: the need (seeing §5.3 while reading §5.5) was
+real, the **form** was wrong. A sidebar shows a 340px-wide copy at a smaller size
+with entirely different line breaks — that is not comparison, it is the same
+content in two layouts. Replaced by inline expansion, where width, type size and
+layout all match the surrounding prose, eye travel is zero, and no new habit is
+required.
 
-![就地展开：目标节插进你正在读的位置](docs/inline-expand.png)
+![Inline expansion: the target spliced into where you are reading](docs/inline-expand.png)
 
-## 边界
+## Boundaries
 
-不做编辑。不调用模型。不做多文档库。
+No editing. No model calls. No multi-document library.
 
-呈现形态目前只有「参考型」与「论证型」两类；程序型（教程、runbook）与规范型（RFC）
-需要各自不同的主交互，尚未做——但结构层已经为它们留好了数据。
+Only two shapes are handled — reference and prose. Procedural documents
+(tutorials, runbooks) and specifications (RFCs) each want a different primary
+interaction and are not done, though the structure layer already carries the data
+they would need.
 
-所有启发式都在三份真实文档上验证过（一份参考清单、两份设计文档）。刻意做窄，
-反复生效的一条判据是：**指错地方比不可点更糟**——宁可漏掉几个真引用，也不制造一个假的。
+Every heuristic was validated against three real documents (one reference list,
+two design docs). All of them are deliberately narrow, and one rule kept paying
+off: **pointing at the wrong place is worse than not being clickable** — better
+to miss a few real references than to manufacture a false one.
 
-## 已知问题
+## Known issues
 
-- 主 chunk 820 kB（gzip 280 kB），绝大部分是 markstream 及其解析器，尚未做代码分割
-- **代码块没有语法高亮**。`codeRenderer: 'pre'` 是有意选择：markstream 的 Shiki /
-  Monaco 运行时是可选 peer 依赖，装上会显著增重，而阅读器要的是打开即渲染、离线可用。
-  它自带的行号还与折行互斥（号栏一行一个，折行时会累积错位）。复制按钮已自行补上。
-  想要高亮的话装 `stream-markdown` 再把 `src/render/renderProps.ts` 改成 `'shiki'` 即可
-- **文档间的相对链接点不开**。设计文档常成组出现、互相取代或补充（`本文取代
-  xxx.md`），但浏览器拿不到文件系统，这类链接只能靠拖拽手动打开
-- 浏览器拿不到文件真实路径，因此没有「文件变化自动重载」，也做不了 `.md` 默认打开方式；
-  这两件事要等桌面壳，接口已经收在 `platform/fileAdapter.ts` 后面
-- 文档 id 由文件名推出，不同目录下的同名文件会共享阅读状态
+- Main chunk is 820 kB (280 kB gzipped), nearly all of it markstream and its
+  parser. Not yet code-split.
+- **No syntax highlighting in code blocks.** `codeRenderer: 'pre'` is deliberate:
+  markstream's Shiki / Monaco runtimes are optional peer dependencies and add
+  substantial weight, while a reader wants to render on open and work offline.
+  Its line numbers are also mutually exclusive with wrapping (one number per
+  line, drifting as lines wrap). The copy button was reimplemented locally. To
+  get highlighting, install `stream-markdown` and change
+  `src/render/renderProps.ts` to `'shiki'`.
+- **Relative links between documents do not open.** Design documents often come
+  in groups that supersede or complement each other (`this supersedes xxx.md`),
+  but a browser has no filesystem access, so such links have to be opened by hand.
+- A browser cannot see a file's real path, so there is no reload-on-change and no
+  way to become the default handler for `.md`. Both wait for a desktop shell; the
+  interface is already behind `platform/fileAdapter.ts`.
+- Document ids derive from the filename, so identically named files in different
+  directories share reading state.

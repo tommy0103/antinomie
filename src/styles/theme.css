@@ -1,24 +1,26 @@
 /*
- * 纸感主题。
+ * Paper theme.
  *
- * 色值以 HSL 三元组为单一来源（`38 44% 96%` 这样的裸值，不带 hsl() 包装）。
- * 这么写有两个理由：
- *   1. 我们自己的变量由它派生
- *   2. markstream 的色彩 token 也是 shadcn 风格的裸三元组（用法是
- *      `hsl(var(--ms-foreground) / .75)`），可以直接喂给它
- * 单一来源，避免两套色值各改各的、慢慢漂开。
+ * Colours have a single source of truth: bare HSL triplets (`38 44% 96%`, no
+ * hsl() wrapper). Two reasons for writing them that way:
+ *   1. our own variables derive from them
+ *   2. markstream's colour tokens are shadcn-style bare triplets too
+ *      (used as `hsl(var(--ms-foreground) / .75)`), so they can be fed directly
+ * One source, so two sets of colours cannot drift apart.
  *
- * 两条纪律：
- *   1. 不用纯黑与纯白。屏幕上的纯黑在浅底上对比过硬，长时间读会累；
- *      纯白底则偏冷偏亮。这里统一用暖调的墨色与米白。
- *   2. 暗色不是把浅色反相。冷灰的暗色配衬线字会显得廉价，这里的暗色是「暗纸」——
- *      色相仍偏暖，只是明度反转。
+ * Two rules:
+ *   1. No pure black or white. Pure black on a light ground is too hard a
+ *      contrast to read for long, and a pure white ground is cold and bright.
+ *      Warm ink and off-white throughout.
+ *   2. Dark is not light inverted. A cool-grey dark theme under a serif face
+ *      looks cheap; this dark is "dark paper" — still warm in hue, only the
+ *      lightness is flipped.
  */
 
 :root {
   color-scheme: light;
 
-  /* ---- 单一来源：HSL 三元组 ---- */
+  /* ---- Single source: HSL triplets ---- */
   --h-paper: 38 44% 96.5%;
   --h-raised: 40 100% 98.8%;
   --h-sunken: 39 35% 92.2%;
@@ -31,7 +33,7 @@
   --h-rule: 38 26% 85.7%;
   --h-rule-strong: 37 22.4% 77.3%;
 
-  /* 强调：低饱和的墨褐，避免蓝色链接把版面打花 */
+  /* Accent: a desaturated ink-brown, so links do not pepper the page in blue */
   --h-accent: 23 48.4% 36.5%;
   --h-accent-soft: 26 32.5% 50%;
   --h-accent-wash: 31 42.9% 90.4%;
@@ -42,7 +44,7 @@
   --h-star: 36 52.1% 47.5%;
   --h-danger: 12 48% 47%;
 
-  /* ---- 派生 ---- */
+  /* ---- Derived ---- */
   --paper: hsl(var(--h-paper));
   --paper-raised: hsl(var(--h-raised));
   --paper-sunken: hsl(var(--h-sunken));

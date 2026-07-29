@@ -2,92 +2,106 @@ import { hashString } from './ids'
 import type { DocumentStructure, Section } from './types'
 
 /**
- * 交叉引用图。
+ * Cross-reference graph.
  *
- * 设计文档与参考清单最大的结构差别在这里：它**不停地引用自己**。
- * 本项目用来验证的那份设计文档有 29 处 `§N` 引用，其中 §3 被引 7 次、
- * §4.1 被引 6 次。
+ * This is the biggest structural difference between a design document and a
+ * reference list: a design document **constantly references itself**. In the
+ * sample used to validate this, §4.1 is cited six times and §3 three times.
  *
- * 这类引用在纸上只能靠记或者靠翻。靠翻的代价是丢失阅读位置——而"读着读着
- * 得回头重读"这个症状，在这类文档里很可能根本不是注意力涣散，是被引用逼的：
- * 你是**主动**翻回去的，然后回不来。
+ * On paper such references can only be held in memory or chased by flipping
+ * back. Flipping back costs you your reading position — and "I keep having to
+ * re-read" in this kind of document is very likely not wandering attention at
+ * all, but references forcing the issue: you went back **deliberately**, and
+ * then could not find your way home.
  *
- * 所以这一层的目标不是限制视野，而是让人**不必离开当前位置**：就地预览、
- * 跳转带返回、被引用的节知道谁在引它。
+ * So the goal here is not to restrict the field of view, it is to make leaving
+ * the current position unnecessary: preview in place, jump with a return path,
+ * and let a referenced section know who cites it.
  *
- * 附带产出一个作者会在意的东西：**悬空引用**。指向不存在的编号说明文档在
- * 重构时漏改了，这是只有把引用图建出来才看得见的缺陷。
+ * Falls out for free, and authors care about it: **dangling references**. A
+ * pointer to a number that does not exist means the document was refactored and
+ * this reference was missed — a defect only visible once the graph is built.
  *
- * ## 两套记法
+ * ## Two notations
  *
- * 只认 `§N` 是不够的。实测第二份设计文档同时用了两种：
+ * Recognising `§N` alone is not enough. The second design doc tested against
+ * used both:
  *
- *     §9 · §12          数字编号，必须带 § 前缀
- *     G3 · 见 G5 · G7   字母+数字标签，通常不带前缀
+ *     §9 · §12            numeric, always prefixed with §
+ *     G3 · see G5 · G7    alphanumeric labels, usually unprefixed
  *
- * 21 处引用里 G 系列占了一半。两者的差别不在写法偏好，而在**歧义度**：
- * 裸的「3」在正文里到处都是，所以数字编号必须靠 `§` 自标记；而 `G3` 这种
- * 字母+数字的标签本身就足够特异——只要这份文档确实在用 G 系列给小节编号，
- * 正文里出现的 `G3` 就几乎不可能是别的东西。
+ * The G series was half of its 21 references. The difference is not stylistic
+ * preference but **ambiguity**: a bare "3" appears everywhere in prose, so
+ * numeric references need `§` to mark themselves; whereas a label like `G3` is
+ * already distinctive enough — as long as this document really does number its
+ * subsections with a G series, a `G3` in the prose is unlikely to be anything else.
  *
- * 所以裸标签只在**该文档确实使用了这个字母前缀**时才参与匹配。前缀集合是从
- * 标题里现算出来的，不是写死的，因此 A1/B2/附录 之类的编号体系同样成立。
+ * Hence bare labels only participate when **this document actually uses that
+ * letter prefix**. The prefix set is derived from the headings at runtime rather
+ * than hard-coded, so A1/B2 and similar schemes work too.
  */
 
 export interface CrossRef {
   id: string
-  /** 原文写法，如 `§4.1` */
+  /** As written in the source, e.g. `§4.1` */
   raw: string
-  /** 归一化后的目标编号，如 `4.1` */
+  /** Normalised target number, e.g. `4.1` */
   target: string
   line: number
-  /** 引用出现在哪一节 */
+  /** Which section the reference appears in */
   fromSectionId: string | null
   fromSectionTitle: string
-  /** 解析到的目标节；解析不到即为悬空引用 */
+  /** Resolved target section; unresolved means a dangling reference */
   toSectionId: string | null
-  /** 引用所在行的上下文，供预览卡片显示 */
+  /** Context from the reference's line, for the preview card */
   context: string
 }
 
 export interface CrossRefGraph {
   refs: CrossRef[]
-  /** sectionId → 引用它的那些 ref */
+  /** sectionId → the refs pointing at it */
   backlinks: Map<string, CrossRef[]>
-  /** 指向不存在编号的引用 */
+  /** References to numbers that do not exist */
   dangling: CrossRef[]
-  /** 编号 → 节，供 UI 解析点击目标 */
+  /** number → section, so the UI can resolve click targets */
   byNumber: Map<string, Section>
   /**
-   * 已认定为引用的原文写法（`§4.1`、`G3`）。
+   * The literal spellings accepted as references (`§4.1`, `G3`).
    *
-   * UI 只装饰这个集合里的 token，不自己再推一遍规则——之前就是因为两边各判各的，
-   * 出现过「图里 23 处、页面上 18 处」这种对不上的情况。规则只有一份，在这里。
+   * The UI decorates exactly this set and does not re-derive the rules — when
+   * both sides judged separately we ended up with "23 in the graph, 18 on the
+   * page". There is one rule, and it lives here.
    */
   tokens: string[]
 }
 
 const REF_RE = /§\s*(\d+(?:\.\d+)*)/g
 /**
- * 围栏内只认跟在指示词后面的引用。
+ * Inside a fence, only accept references preceded by a cue word.
  *
- * 代码块里的 `§N` 有两种，必须分开：
- *   - `# 历史实例（见 §9）`      → 指本文档的章节，是真引用
- *   - `§3 请在报到时提交以下资料` → 指**被生成的那封信**的章节，是假引用
+ * A `§N` inside a code block is one of two things, and they must be separated:
+ *   - `# historical fixtures (see §9)`   → this document's section: a real reference
+ *   - `§3 please submit on arrival`      → a section of the **generated letter**: not one
  *
- * 后者危险得多：`§3` 会被解析到本文档的「3. 两层架构」，点过去是完全错误的
- * 地方。一个跳错地方的引用比一个不可点的引用糟得多，所以这条规则刻意做窄：
- * 宁可漏掉几个真引用，也不制造一个假的。
+ * The second is far more dangerous: `§3` would resolve to this document's
+ * "3. Two-layer architecture", and clicking it lands somewhere entirely wrong.
+ * A reference that points at the wrong place is much worse than one that is not
+ * clickable, so this rule is deliberately narrow: better to miss a few real
+ * references than to manufacture a false one.
+ *
+ * The CJK literals below are document *content* being matched, not UI copy.
  */
-const CUE_BEFORE_REF_RE = /(?:见|参见|详见|参考|cf\.)\s*[（(]?\s*$/
+const CUE_BEFORE_REF_RE =
+  /(?:见|参见|详见|参考|see|cf\.|per|refer to)\s*[（(]?\s*$/i
 /**
- * 行内代码里的 `§N` 不是引用，是引述。
+ * A `§N` inside inline code is quotation, not direction.
  *
- * 样例文档里有一行写作 `§4.1 / §4.2 拆成两张表`——整个短语被反引号括起来，
- * 作者是在**引用一个说法**，不是在指路。把它算成引用会有两个后果：引用总数虚高，
- * 以及 §4.2 被报成悬空引用（而它根本不是一处引用）。
+ * One line in the sample reads `` `§4.1 / §4.2 split into two tables` `` — the
+ * whole phrase is backticked because the author is **quoting a phrasing**, not
+ * pointing anywhere. Counting it inflates the reference total and reports §4.2
+ * as dangling when it was never a reference at all.
  *
- * 掩码时用等长空格替换，索引才不会错位。
+ * The mask substitutes equal-length spaces so that match indices stay aligned.
  */
 function maskInlineCode(line: string): string {
   return line.replace(/`[^`]*`/g, (m) => ' '.repeat(m.length))
@@ -97,17 +111,19 @@ const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})/
 const FENCE_CLOSE_RE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/
 
 /**
- * 从标题里取出前导编号。
- *   `5.3 槽声明——只说依赖谁` → `5.3`
- *   `G3 raw locator`        → `G3`
- * 取不到返回 null（这份文档没给小节编号，交叉引用也就无从解析）。
+ * Extract the leading label from a heading.
+ *   `5.3 Slot declarations — only say what they depend on` → `5.3`
+ *   `G3 raw locator`                                        → `G3`
+ * Returns null when there is none: this document does not number its sections,
+ * so cross-references cannot be resolved anyway.
  */
 export function sectionNumber(title: string): string | null {
   const m = title.match(/^\s*([A-Za-z]?\d+(?:\.\d+)*)[.、．]?(?:\s+|$)/)
   return m ? m[1] : null
 }
 
-/** 文档用到的字母前缀（`G3` → `G`）。裸标签只在这些前缀下才被当作引用。 */
+/** Letter prefixes this document uses (`G3` → `G`). Bare labels are only treated
+ * as references under one of these. */
 function labelPrefixes(byNumber: Map<string, Section>): string[] {
   const set = new Set<string>()
   for (const key of byNumber.keys()) {
@@ -128,7 +144,7 @@ function contextOf(line: string): string {
 }
 
 export function buildCrossRefs(structure: DocumentStructure): CrossRefGraph {
-  // 编号 → 节。同一编号重复出现时以先出现的为准。
+  // number → section. On duplicates, the first occurrence wins.
   const byNumber = new Map<string, Section>()
   for (const s of structure.flat) {
     const n = sectionNumber(s.title)
@@ -164,7 +180,7 @@ export function buildCrossRefs(structure: DocumentStructure): CrossRefGraph {
     const explicit = [...scannable.matchAll(REF_RE)].filter(
       (m) => !inFence || CUE_BEFORE_REF_RE.test(line.slice(0, m.index)),
     )
-    // 裸标签：只匹配本文档确实在用的字母前缀，未知前缀一律不认
+    // Bare labels: only match prefixes this document actually uses; unknown ones never count
     const bare = bareLabelRe
       ? [...scannable.matchAll(bareLabelRe)].filter(
           (m) => !inFence || CUE_BEFORE_REF_RE.test(line.slice(0, m.index)),
@@ -173,7 +189,7 @@ export function buildCrossRefs(structure: DocumentStructure): CrossRefGraph {
     const found = [...explicit, ...bare].sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
     if (!found.length) return
 
-    // 引用所在的节：flat 是深度优先，最后一个包含该行的就是最深的那个
+    // Owning section: flat is depth-first, so the last one containing this line is the deepest
     let from: Section | null = null
     for (const s of structure.flat) {
       if (index >= s.startLine && index < s.endLine) from = s
@@ -189,7 +205,7 @@ export function buildCrossRefs(structure: DocumentStructure): CrossRefGraph {
         target,
         line: index,
         fromSectionId: from?.id ?? null,
-        fromSectionTitle: from?.title ?? '（引言）',
+        fromSectionTitle: from?.title ?? '(preamble)',
         toSectionId: to?.id ?? null,
         context,
       })
@@ -213,7 +229,7 @@ export function buildCrossRefs(structure: DocumentStructure): CrossRefGraph {
   }
 }
 
-/** 被引用最多的节，用于「这份文档的枢纽在哪」 */
+/** Most-referenced sections — "where is this document's hub" */
 export function hubs(graph: CrossRefGraph, limit = 5): Array<{ sectionId: string; count: number }> {
   return [...graph.backlinks.entries()]
     .map(([sectionId, list]) => ({ sectionId, count: list.length }))

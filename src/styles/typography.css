@@ -1,20 +1,22 @@
 /*
- * 排版基座。
+ * Typography foundation.
  *
- * 这是砍掉编辑功能之后，省下的预算该花的地方。下面每一条都是现有 markdown
- * 渲染器普遍糊弄、而长时间阅读又确实会疼的地方。
+ * This is where the budget freed up by dropping editing gets spent. Every item
+ * below is something markdown renderers commonly fudge and that genuinely hurts
+ * over a long read.
  */
 
 /* ------------------------------------------------------------------
- * 1. 中西混排的字号校准
+ * 1. Optical size calibration for mixed CJK and Latin
  *
- * 混排最丑的来源不是字体不好看，而是中西字体的 metrics 不一致：同一个
- * font-size 下，汉字撑满字身框而拉丁小写只占 x-height，结果汉字显得又大又重，
- * 一行里明显分成两种大小，基线也跟着抖。
+ * The ugliest thing about mixed-script text is not the typefaces, it is the
+ * mismatch in metrics: at the same font-size a Han character fills the em box
+ * while a Latin lowercase only reaches x-height, so the Han reads larger and
+ * heavier, a single line visibly splits into two sizes, and the baseline wobbles.
  *
- * 解法是给 CJK 单独开一个 @font-face，用 unicode-range 限定作用范围，
- * 再用 size-adjust 把它按比例缩到与西文视觉等大。这条 CSS 是本文件里
- * 最不起眼、也最能拉开差距的一条。
+ * The fix is a separate @font-face for CJK, scoped by unicode-range, then
+ * size-adjust to scale it to optical parity with the Latin. The least
+ * conspicuous rule in this file, and the one that makes the most difference.
  * ------------------------------------------------------------------ */
 
 @font-face {
@@ -44,7 +46,7 @@
   font-display: swap;
 }
 
-/* 代码里的汉字同样要压一档，否则等宽块里中文会顶破行高 */
+/* Han in code needs the same treatment, or it breaks out of the monospace line height */
 @font-face {
   font-family: 'AntinomieCJKMono';
   src: local('PingFang SC'), local('Hiragino Sans GB'), local('Microsoft YaHei');
@@ -55,7 +57,8 @@
 }
 
 :root {
-  /* CJK 字族放在最前：它只覆盖 unicode-range 内的字符，拉丁字符会自动落到后面 */
+  /* The CJK family goes first: it only covers characters in its unicode-range,
+     so Latin falls through to the families after it */
   --font-serif: 'AntinomieCJKSerif', ui-serif, 'Iowan Old Style', Charter, Palatino,
     'Times New Roman', Georgia, serif;
   --font-sans: 'AntinomieCJKSans', ui-sans-serif, -apple-system, 'Segoe UI', Inter,
@@ -64,18 +67,20 @@
     'Cascadia Code', Menlo, Consolas, monospace;
 
   /*
-   * 正文字号与行高。行高对中文要比西文宽——汉字没有升降部，字身框排满，
-   * 1.5 在中文里就已经显得挤。
+   * Body size and leading. Leading has to be looser for CJK than for Latin —
+   * Han characters have no ascenders or descenders and fill the em box, so 1.5
+   * already reads cramped.
    */
   --size-body: calc(17px * var(--font-scale, 1));
   --leading-body: 1.85;
 
-  /* 行宽。用 em 而不是 ch：ch 在中西混排里量的是「0」的宽度，对汉字没有意义。 */
+  /* Measure. In em rather than ch: ch measures the width of "0", which means
+     nothing for Han characters. */
   --measure: 38em;
 }
 
 /* ------------------------------------------------------------------
- * 2. 正文容器
+ * 2. Prose container
  * ------------------------------------------------------------------ */
 
 .prose {
@@ -84,12 +89,13 @@
   line-height: var(--leading-body);
   color: var(--ink);
 
-  /* 避头尾：不让标点跑到行首 */
+  /* Kinsoku: keep punctuation off the start of a line */
   line-break: strict;
   word-break: normal;
   overflow-wrap: anywhere;
 
-  /* 标点悬挂与全角标点挤压。均为渐进增强，不支持时无害降级。 */
+  /* Hanging punctuation and full-width punctuation trimming. Both progressive
+     enhancements, harmless where unsupported. */
   hanging-punctuation: allow-end;
   text-spacing-trim: trim-start;
 
@@ -99,11 +105,12 @@
 }
 
 /*
- * 行宽约束只加在**文字块**上，不加在容器上。
+ * The measure applies to **text blocks**, not to the container.
  *
- * 把 max-width 加在容器上省事，但会把表格和代码块一起卡死在 38em 里——
- * 而它们本来就不该受行宽约束：行宽是为了让眼睛回行时不迷路，表格和代码
- * 根本不是那样读的，它们宁可宽一点也不要被压到换行。
+ * Putting max-width on the container is convenient but pins tables and code
+ * blocks to 38em as well — and neither should be constrained by measure. The
+ * measure exists so the eye does not lose the line on its return sweep; tables
+ * and code are not read that way and would rather be wide than forced to wrap.
  */
 .prose .measure,
 .prose :is(h1, h2, h3, h4, h5, h6),
@@ -112,11 +119,12 @@
 }
 
 /* ------------------------------------------------------------------
- * 3. 标题节奏
+ * 3. Heading rhythm
  *
- * 关键一条：上下留白必须不对称。标题属于它下面的内容，不属于上面的。
- * 几乎所有默认样式给的是对称留白，结果层级读不出来——这是「明明有大纲却仍然
- * 迷路」的主要成因之一。
+ * The key point: margins must be asymmetric. A heading belongs to the content
+ * below it, not above. Almost every default stylesheet uses symmetric margins,
+ * which is why hierarchy fails to read — one of the main reasons a document
+ * with a perfectly good outline still leaves you lost.
  * ------------------------------------------------------------------ */
 
 .prose :is(h1, h2, h3, h4, h5, h6),
@@ -147,7 +155,7 @@
 }
 
 /* ------------------------------------------------------------------
- * 4. 段落与列表
+ * 4. Paragraphs and lists
  * ------------------------------------------------------------------ */
 
 .prose p,
@@ -175,7 +183,7 @@
   color: var(--ink-ghost);
 }
 
-/* 嵌套列表的标记轮换，避免三层全是实心点 */
+/* Rotate list markers by depth, so three levels are not all solid dots */
 .prose ul { list-style-type: disc; }
 .prose ul ul { list-style-type: circle; }
 .prose ul ul ul { list-style-type: square; }
@@ -184,10 +192,11 @@
 .prose em { font-style: italic; }
 
 /* ------------------------------------------------------------------
- * 5. 链接
+ * 5. Links
  *
- * 密集文档里，蓝色下划线链接会把版面打成筛子，严重打断阅读节奏。
- * 这里改成与正文同色 + 极细下划线，只在悬停时才强调。
+ * In a dense document, blue underlined links riddle the page and badly break
+ * reading rhythm. Here they take the body colour with a hairline underline, and
+ * only assert themselves on hover.
  * ------------------------------------------------------------------ */
 
 .prose a,
@@ -207,10 +216,11 @@
 }
 
 /* ------------------------------------------------------------------
- * 6. 代码
+ * 6. Code
  *
- * agent 产出里代码块占比极高，而且常常很长很宽。默认折行，避免横向滚动
- * 打断阅读；需要时可在设置里关掉。
+ * Code blocks make up a large share of agent output and are often long and wide.
+ * Wrapping is off by default (indentation in code is semantic); the horizontal
+ * scroll stays inside the block.
  * ------------------------------------------------------------------ */
 
 .prose :is(code, kbd, samp) {
@@ -224,7 +234,7 @@
   border-radius: var(--radius-sm);
   padding: 0.1em 0.34em;
   color: var(--ink);
-  /* 行内代码不参与折行，否则 `max_retries` 会在中间断开 */
+  /* Inline code does not wrap, or `max_retries` would break mid-identifier */
   overflow-wrap: normal;
   word-break: keep-all;
 }
@@ -241,8 +251,8 @@
   background: var(--paper-sunken);
   border: 1px solid var(--rule);
   padding: 0.9em 1.05em;
-  /* pre 自己也要指定字族：它不会从 .prose 的衬线继承出等宽来，
-     而浏览器的 UA 默认值是通用 monospace，中文会掉到系统兜底字体上 */
+  /* `pre` needs its own family: it cannot inherit monospace from .prose's serif,
+     and the UA default of generic monospace drops CJK to a system fallback */
   font-family: var(--font-mono);
   font-size: 0.88em;
   line-height: 1.65;
@@ -272,10 +282,11 @@
 }
 
 /* ------------------------------------------------------------------
- * 7. 表格
+ * 7. Tables
  *
- * 最被忽视的一块。宽表在几乎所有渲染器里都会破版或者带着整页横滚。
- * 这里给表格一个独立的滚动容器，并让表头吸顶。
+ * The most neglected part. A wide table breaks the layout or drags the whole
+ * page sideways in nearly every renderer. Here a table gets its own scroll
+ * container and a sticky header.
  * ------------------------------------------------------------------ */
 
 .prose .table-node-wrapper,
@@ -290,12 +301,14 @@
 }
 
 /*
- * `table-layout: auto` + `width: auto` + `min-width: 100%`：
- * 列宽随内容伸展，撑不下时由外层容器横向滚动，而不是把内容压到溢出。
+ * `table-layout: auto` + `width: auto` + `min-width: 100%`:
+ * columns widen to their content, and when that no longer fits the wrapper
+ * scrolls horizontally rather than letting content overflow.
  *
- * markstream 默认给的是 `table-layout: fixed`（为它自己的列宽拖拽服务），
- * 那会让长内容——比如一格里的 `tool_calls[].{id, function.name}`——
- * 既不换行也不撑开列，直接画到隔壁单元格的文字上。
+ * markstream defaults to `table-layout: fixed` (to serve its own column-resize
+ * feature), which leaves long content — say `tool_calls[].{id, function.name}`
+ * in one cell — neither wrapping nor widening the column, so it paints straight
+ * over the text in the next one.
  */
 .prose table,
 .prose .table-node {
@@ -313,15 +326,16 @@
   border-bottom: 1px solid var(--rule);
   text-align: left;
   vertical-align: top;
-  /* 溢出不该靠画到隔壁去解决 */
+  /* Overflow should not be resolved by painting into the neighbour */
   overflow: hidden;
 }
 
 /*
- * 单元格里的行内代码。
+ * Inline code inside a cell.
  *
- * 正文里的行内代码刻意不折行（否则 `max_retries` 会在中间断开），但表格里
- * 必须留一条退路：列宽伸展之后仍然放不下的超长标识符，宁可断行也不能溢出。
+ * Inline code deliberately does not wrap in prose (`max_retries` would break
+ * mid-identifier), but a table needs an escape hatch: an identifier still too
+ * long after the column has widened had better break than overflow.
  */
 .prose :is(th, td) :not(pre) > code {
   white-space: normal;
@@ -345,7 +359,7 @@
 }
 
 /* ------------------------------------------------------------------
- * 8. 引用与提示块
+ * 8. Quotes and admonitions
  * ------------------------------------------------------------------ */
 
 .prose blockquote,
@@ -369,7 +383,7 @@
 }
 
 /* ------------------------------------------------------------------
- * 9. 其余块级元素
+ * 9. Remaining block elements
  * ------------------------------------------------------------------ */
 
 .prose hr {
@@ -391,7 +405,7 @@
   border-radius: 2px;
 }
 
-/* 搜索命中高亮 */
+/* Search hit highlight */
 .prose .hit {
   background: var(--mark);
   color: var(--mark-ink);
@@ -399,10 +413,11 @@
 }
 
 /* ------------------------------------------------------------------
- * 10. 中英文之间的间距
+ * 10. Spacing between CJK and Latin
  *
- * 由 v-autospace 指令插入的空元素撑开。用 margin 而不是真的空格字符，
- * 是为了不污染复制出来的文本——只读阅读器不该悄悄改写原文。
+ * Opened up by an empty element the v-autospace directive inserts. A margin
+ * rather than a real space character, so copied text is not polluted — a
+ * read-only reader should not quietly rewrite the source.
  * ------------------------------------------------------------------ */
 
 .hws {
@@ -416,14 +431,16 @@
 
 
 /* ------------------------------------------------------------------
- * 11. 交叉引用
+ * 11. Cross-references
  *
- * 设计文档不停地引用自己（验证用的那份有 23 处 §N）。这类引用在纸上只能靠
- * 记或者靠翻，而靠翻的代价是丢失阅读位置——「读着读着得回头重读」在这类文档里
- * 往往就是这么来的。
+ * Design documents reference themselves constantly (the validation sample has
+ * 23). On paper such a reference can only be memorised or chased by flipping
+ * back, and flipping back costs your reading position — which is usually where
+ * "I keep having to re-read" comes from in this kind of document.
  *
- * 所以样式上刻意做轻：它是个可用的把手，不是个吸引点击的按钮。真正的动作是
- * 悬停预览，看一眼就够的时候根本不该发生跳转。
+ * Hence the deliberately light styling: this is a usable handle, not a button
+ * competing for clicks. The real action is the hover preview; when a glance is
+ * enough there should be no jump at all.
  * ------------------------------------------------------------------ */
 
 .prose .xref {
@@ -442,8 +459,9 @@
 }
 
 /*
- * 悬空引用：指向不存在的编号，多半是重构时漏改的。
- * 不做成链接——点过去无处可去比不可点更糟——但要让人看见。
+ * A dangling reference points at a number that does not exist, usually missed
+ * during a refactor. Not made into a link — clicking through to nowhere is worse
+ * than not being clickable — but it should be visible.
  */
 .prose .xref[data-resolved='false'] {
   color: var(--ink-faint);
@@ -459,8 +477,9 @@
 }
 
 /*
- * 术语。比 §N 更轻——§N 是作者显式指的路，术语只是「这个词被定义过」的提醒。
- * 而且术语出现得多，标记稍重一点整页就花了。
+ * Terms. Lighter than §N — a §N is the author pointing somewhere, whereas a term
+ * is only a reminder that the word was defined. Terms also occur far more often,
+ * and anything heavier would litter the page.
  */
 .prose .xterm {
   color: inherit;
@@ -477,10 +496,12 @@
 }
 
 /* ------------------------------------------------------------------
- * 12. 代码块的复制按钮
+ * 12. Copy button on code blocks
  *
- * 按钮挂在包裹层而不是 pre 内部：pre 自己横向滚动，放里面按钮会跟着内容跑掉。
- * 平时隐形，悬停代码块才出现——29 个代码块每个常驻一个按钮，版面就花了。
+ * The button lives on a wrapper rather than inside the `pre`: the `pre` scrolls
+ * horizontally, and a button inside would scroll away with the content. Hidden
+ * until the block is hovered — 29 blocks each with a permanent button would
+ * clutter the page.
  * ------------------------------------------------------------------ */
 
 .prose .code-wrap {

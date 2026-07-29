@@ -1,10 +1,11 @@
 import type { DocumentStructure, Section } from './types'
 
 /**
- * 全文检索。
+ * Full-text search.
  *
- * 只读阅读器里的搜索有一个额外职责：命中落在折叠着的节里时，要能把那一节
- * 精确地指出来并展开。因此这里返回的是「按节聚合的命中」，而不是一串行号。
+ * Search in a read-only reader carries one extra duty: when a hit lands inside
+ * a collapsed section, it has to be able to name that section and expand it.
+ * Hence hits are aggregated per section rather than returned as a list of lines.
  */
 
 export interface SearchSnippet {
@@ -15,7 +16,7 @@ export interface SearchSnippet {
 
 export interface SearchHit {
   section: Section | null
-  /** 引言部分的命中 section 为 null */
+  /** Hits in the preamble carry a null section */
   title: string
   count: number
   snippets: SearchSnippet[]
@@ -57,10 +58,10 @@ export function search(structure: DocumentStructure, query: string): SearchHit[]
   const hits: SearchHit[] = []
 
   const lead = collect(structure.lead, q)
-  if (lead.count) hits.push({ section: null, title: '引言', count: lead.count, snippets: lead.snippets })
+  if (lead.count) hits.push({ section: null, title: 'Preamble', count: lead.count, snippets: lead.snippets })
 
   for (const section of structure.flat) {
-    // 用 body 而不是 content：否则一次命中会在每一层祖先上各记一次
+    // Use body, not content: otherwise one hit would be counted again on every ancestor
     const source = `${section.rawTitle}\n${section.body}`
     const found = collect(source, q)
     if (found.count) {

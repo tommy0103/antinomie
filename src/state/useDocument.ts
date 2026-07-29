@@ -14,10 +14,11 @@ import { switchDocument, type ResolvedFold } from './useReadState'
 import { prefs } from './usePrefs'
 
 /**
- * 当前文档及其全部派生结构。
+ * The current document and everything derived from it.
  *
- * 解析是同步且廉价的（对 400 行的文档是毫秒级），所以不做增量、不做缓存，
- * 换文档就整个重算。这一层的复杂度应该留给别处。
+ * Parsing is synchronous and cheap (milliseconds for a 400-line document), so
+ * there is no incrementality and no caching: switching documents recomputes
+ * everything. Complexity belongs elsewhere.
  */
 
 const loaded = shallowRef<LoadedDocument | null>(null)
@@ -34,11 +35,12 @@ export const itemGroups = computed(() => groupItems(items.value))
 export const links = computed(() => (structure.value ? extractLinks(structure.value) : []))
 
 /**
- * 这份文档该开哪些能力。
+ * Which capabilities this document turns on.
  *
- * 关键在于它是**减法**：不适用的能力整个从界面消失，而不是灰掉或藏起来。
- * 多余的功能不只是没用，它还在占注意力——设计文档上挂着一个「条目勾选」，
- * 会让人以为那些列表项是待办。
+ * The point is that it **subtracts**: a capability that does not apply vanishes
+ * from the UI rather than being greyed out or hidden away. A superfluous feature
+ * is not merely useless — an "item checklist" hanging off a design document
+ * implies those list items are tasks.
  */
 export const capabilities = computed(() => {
   const parsed = structure.value
@@ -67,9 +69,9 @@ export const loadError = computed(() => error.value)
 function adopt(next: LoadedDocument): void {
   const parsed = parseStructure(next.raw)
 
-  // 形态识别必须在 switchDocument 之前：默认折叠态由它决定。
-  // 三个派生量在这里是直接算的，不走上面的 computed——那些依赖 structure.value，
-  // 而此刻还没赋值。
+  // Shape detection must run before switchDocument: it decides the default fold
+  // state. The derived values are computed inline here rather than via the
+  // computeds above, which depend on structure.value — not yet assigned.
   const detected = detectShape({
     structure: parsed,
     facets: detectFacets(parsed),

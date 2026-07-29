@@ -11,12 +11,12 @@ export default defineConfig({
   assetsInclude: ['**/*.md'],
   build: {
     rollupOptions: {
-      // 相对于 root 解析，避免为了 __dirname 而引入 node 类型
+      // Resolved relative to root, avoiding node types just for __dirname
       input: {
-        // 主应用
+        // Main application
         main: 'index.html',
-        // 对照页：同一份文档交给 markstream 裸渲染，
-        // 用作对比图的基线，也是排版基座的回归参照
+        // Control page: the same document rendered bare by markstream.
+        // Serves as the comparison baseline and as a typography regression reference.
         plain: 'plain.html',
       },
     },

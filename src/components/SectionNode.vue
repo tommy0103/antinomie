@@ -10,7 +10,7 @@ import { cursorId } from '../state/useUi'
 
 const props = defineProps<{
   section: Section
-  /** 顶层节渲染成独立的「抽屉」，内部小节只加轻量的层级标记 */
+  /** Top-level sections render as their own drawer; nested ones only get a light level marker */
   isTop?: boolean
 }>()
 
@@ -22,8 +22,8 @@ const hasChildren = computed(() => props.section.children.length > 0)
 const summary = computed(() => {
   const s = props.section.stats
   const bits = [formatReadingTime(s.readingMinutes), formatVolume(s)]
-  if (s.tables) bits.push(`${s.tables} 表`)
-  if (s.codeBlocks) bits.push(`${s.codeBlocks} 代码块`)
+  if (s.tables) bits.push(`${s.tables} tables`)
+  if (s.codeBlocks) bits.push(`${s.codeBlocks} code`)
   return bits
 })
 
@@ -50,12 +50,12 @@ function onCycleStatus(event: MouseEvent) {
     :data-pseudo="section.isPseudo"
   >
     <header class="section-head" @click="onToggle">
-      <!-- 手动三态标记只对「节 = 待办」的文档成立，论证型文档上不出现 -->
+      <!-- Manual marks only hold where a section is a task; absent on prose documents -->
       <button
         v-if="can('sectionMarks')"
         class="status-dot"
         :data-status="status"
-        :title="status === 'unread' ? '标记为已读' : status === 'read' ? '标记为跳过' : '恢复为未读'"
+        :title="status === 'unread' ? 'Mark as read' : status === 'read' ? 'Mark as skipped' : 'Reset to unread'"
         @click="onCycleStatus"
       >
         <svg v-if="status === 'read'" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
@@ -69,15 +69,15 @@ function onCycleStatus(event: MouseEvent) {
 
       <span class="section-title">
         <span class="section-title-text">{{ section.title }}</span>
-        <span v-if="section.marks.stars" class="stars" :title="`优先级 ${section.marks.stars}`">
+        <span v-if="section.marks.stars" class="stars" :title="`Priority ${section.marks.stars}`">
           <span v-for="n in section.marks.stars" :key="n">★</span>
         </span>
         <span v-if="section.marks.note" class="note">{{ section.marks.note }}</span>
-        <span v-if="section.marks.optional" class="tag-optional">选读</span>
+        <span v-if="section.marks.optional" class="tag-optional">optional</span>
       </span>
 
       <span class="section-meta meta">
-        <span v-if="hasChildren && collapsed" class="child-count">{{ section.children.length }} 小节</span>
+        <span v-if="hasChildren && collapsed" class="child-count">{{ section.children.length }} sub</span>
         <span v-for="bit in summary" :key="bit">{{ bit }}</span>
       </span>
 
@@ -114,7 +114,7 @@ function onCycleStatus(event: MouseEvent) {
   border-bottom: none;
 }
 
-/* ---------- 标题行 ---------- */
+/* ---------- Heading row ---------- */
 
 .section-head {
   display: flex;
@@ -134,12 +134,13 @@ function onCycleStatus(event: MouseEvent) {
   padding: 7px 10px 7px 8px;
 }
 
-/* 光标所在节：左侧一道细标记，不用背景色，避免与已读态打架 */
+/* Cursor section: a thin left marker rather than a background, so it does not
+   clash with the read state */
 .section[data-cursor='true'] > .section-head {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
-/* 已读的节降低视觉权重，但不隐藏——它仍然是文档的一部分 */
+/* Read sections lose visual weight but are not hidden — they are still part of the document */
 .section[data-status='read'] > .section-head .section-title-text,
 .section[data-status='skipped'] > .section-head .section-title-text {
   color: var(--ink-faint);
@@ -150,7 +151,7 @@ function onCycleStatus(event: MouseEvent) {
   text-decoration-color: var(--ink-ghost);
 }
 
-/* ---------- 状态圆点 ---------- */
+/* ---------- Status dot ---------- */
 
 .status-dot {
   flex: none;
@@ -183,7 +184,7 @@ function onCycleStatus(event: MouseEvent) {
   color: var(--skipped);
 }
 
-/* ---------- 标题 ---------- */
+/* ---------- Title ---------- */
 
 .section-title {
   flex: 1 1 auto;
@@ -209,7 +210,7 @@ function onCycleStatus(event: MouseEvent) {
   color: var(--ink-soft);
 }
 
-/* 伪标题（整行加粗的段落）在原文里不是标题，视觉上也不该等同于标题 */
+/* A pseudo-heading is not a heading in the source, and should not look like one */
 .section[data-pseudo='true'] > .section-head .section-title-text {
   font-family: var(--font-sans);
   font-size: 12.5px;
@@ -242,7 +243,7 @@ function onCycleStatus(event: MouseEvent) {
   border-radius: 3px;
 }
 
-/* ---------- 元信息 ---------- */
+/* ---------- Metadata ---------- */
 
 .section-meta {
   flex: none;
@@ -277,7 +278,7 @@ function onCycleStatus(event: MouseEvent) {
   transform: rotate(90deg);
 }
 
-/* ---------- 正文 ---------- */
+/* ---------- Body ---------- */
 
 .section-body {
   padding: 0 14px 18px 34px;

@@ -3,24 +3,27 @@ import type { Section } from '../core/types'
 import { isCollapsed } from './useReadState'
 
 /**
- * 界面级的临时状态：键盘光标、浮层开关、当前分面。
- * 这些都不需要持久化——它们描述的是「此刻在看什么」，不是「读到哪了」。
+ * Transient UI state: keyboard cursor, overlay toggles, active facet.
+ * None of it is persisted — it describes what is on screen right now, not how
+ * far through the document you are.
  */
 
-/** 键盘导航的当前节 */
+/** Section under the keyboard cursor */
 export const cursorId = ref<string | null>(null)
-/** 滚动位置对应的节，用于大纲跟随高亮 */
+/** Section matching the scroll position, for outline follow-highlighting */
 export const visibleId = ref<string | null>(null)
 
 /**
- * 专注模式：一次只渲染一节。
+ * Focus mode: render one section at a time.
  *
- * 这不是「把周围变灰」的那种专注模式。走神最大的成因之一是视野里同时存在太多
- * 内容——余光里的文字始终在跟正文抢注意力，而滚动条永远看不到头。
+ * Not the "dim everything else" kind. Text that is merely dimmed still occupies
+ * the field of view and still competes for attention, and the scrollbar still
+ * has no visible end.
  *
- * 一次只渲染一节，把一篇「无限长的文档」变成 19 个有明确终点的小任务：
- * 每一节都看得见开头和结尾，读完有一个动作（标记已读）、有一个结果（进入下一节）。
- * 这是把「滚动」换成了「循环」。
+ * Rendering one section at a time turns an endless document into a series of
+ * small tasks with definite boundaries: each has a visible beginning and end,
+ * an action on completion, and a result (move to the next). Scrolling becomes
+ * a loop.
  */
 export const focusMode = ref(false)
 
@@ -29,15 +32,16 @@ export const searchQuery = ref('')
 export const helpOpen = ref(false)
 export const settingsOpen = ref(false)
 
-/** 当前分面的 key；null 表示常规视图 */
+/** Active facet key; null means the normal view */
 export const activeFacet = ref<string | null>(null)
 
-/** 搜索命中要高亮的词，供正文渲染后打标 */
+/** Term to highlight, applied after the prose has rendered */
 export const highlightTerm = ref('')
 
 /**
- * 可被键盘走到的节序列：顶层节，加上已展开节的子节。
- * 折叠着的节其内部不可达——这与视觉上看到的完全一致。
+ * Sections reachable by keyboard: top-level sections plus the children of
+ * expanded ones. The inside of a collapsed section is unreachable, matching
+ * exactly what is on screen.
  */
 export function navigableSections(sections: Section[]): Section[] {
   const out: Section[] = []
@@ -62,7 +66,7 @@ export function closeOverlays(): void {
   settingsOpen.value = false
 }
 
-/** 顶层节里包含指定节的那一个。专注模式以顶层节为单位。 */
+/** The top-level section containing the given one. Focus mode works in these units. */
 export function topSectionOf(sections: Section[], id: string | null): Section | null {
   if (!id) return sections[0] ?? null
   for (const s of sections) {

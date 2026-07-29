@@ -46,19 +46,19 @@ const sections = computed(() => docStructure.value?.sections ?? [])
 const navigable = computed(() => navigableSections(sections.value))
 
 /* ------------------------------------------------------------------
- * 载入
+ * Loading
  * ------------------------------------------------------------------ */
 
 onMounted(() => {
   void openBuiltin()
 })
 
-// 打开文档后定位到第一个未处理的节——这就是「继续上次」。
-// 全新的文档不跳转，让人先看到标题与引言。
+// After opening, land on the first unhandled section — that is "resume".
+// A fresh document does not jump, so the title and preamble are seen first.
 watch(docStructure, (structure) => {
   if (!structure) return
-  // 「继续上次」的来源取决于这份文档有没有手动标记：
-  // 有标记 → 第一个未处理的节；没标记 → 读到过的最远处
+  // Where "resume" comes from depends on whether this document has manual marks:
+  // with marks → first unhandled section; without → furthest point reached
   const marks = can('sectionMarks')
   const progress = marks ? progressOf(structure.sections) : furthestProgress(structure.sections)
   const next = marks ? firstUnsettled(structure.sections) : furthestSection(structure.sections)
@@ -95,7 +95,7 @@ async function onDrop(event: DragEvent) {
 }
 
 /* ------------------------------------------------------------------
- * 键盘
+ * Keyboard
  * ------------------------------------------------------------------ */
 
 function moveCursor(delta: number) {
@@ -120,7 +120,7 @@ function jumpToUnread() {
 function markCursor(status: 'read' | 'skipped') {
   if (!cursorId.value) return
   setStatus(cursorId.value, status)
-  // 处理完当前节自动前进，这样连续标记不用来回按方向键
+  // Advance after handling a section, so marking several in a row needs no arrow keys
   const list = navigable.value
   const index = list.findIndex((s) => s.id === cursorId.value)
   const next = list[index + 1]
@@ -180,12 +180,14 @@ function onKeydown(event: KeyboardEvent) {
 
   const structure = docStructure.value
 
-  // 专注模式有自己的一套键：导航以顶层节为单位，标记后自动前进
+  // Focus mode has its own key set: navigation moves by top-level section, and
+  // marking advances automatically
   if (focusMode.value) {
     switch (event.key) {
       case ' ': {
-        // 空格翻页。正文在自己的滚动容器里，容器没有焦点时浏览器的默认翻页
-        // 走不到，所以这里显式接管——不接管的话空格会变成什么都不做。
+        // Space pages down. The prose lives in its own scroll container, and the
+        // browser's default paging never reaches it while that container lacks
+        // focus — so take it over explicitly, or space would do nothing at all.
         event.preventDefault()
         const scroller = document.querySelector('.focus-scroll')
         scroller?.scrollBy({ top: scroller.clientHeight * 0.85, behavior: 'smooth' })
@@ -264,7 +266,8 @@ function onKeydown(event: KeyboardEvent) {
       if (can('checklist')) prefs.panelVisible = !prefs.panelVisible
       break
     case 'Backspace':
-      // 跟着引用跳过去之后回到原处——回的是精确滚动位置，不是节的开头
+      // Return after following a reference — to the exact scroll offset, not the
+      // top of the section
       if (canGoBack()) {
         event.preventDefault()
         goBack()
@@ -320,8 +323,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 <template>
   <div class="app" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
-    <!-- 专注模式不渲染顶栏：分面芯片与工具按钮在此刻全是干扰，
-         退出、位置、进度已经由 FocusView 自己的那条细栏承担 -->
+    <!-- Focus mode drops the top bar: facet chips and tool buttons are all
+         distraction there, and exit, position and progress are already carried
+         by FocusView's own thin bar -->
     <TopBar v-if="!focusMode" @open-file="pickFile" />
 
     <div
@@ -332,8 +336,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <OutlineRail v-show="prefs.outlineVisible && !focusMode" />
 
       <main class="app-main">
-        <p v-if="loadError" class="state-message">载入失败：{{ loadError }}</p>
-        <p v-else-if="isLoading && !docStructure" class="state-message meta">正在解析…</p>
+        <p v-if="loadError" class="state-message">Failed to load: {{ loadError }}</p>
+        <p v-else-if="isLoading && !docStructure" class="state-message meta">Parsing…</p>
         <FocusView v-else-if="focusMode" />
         <FacetView v-else-if="activeFacet" />
         <ReaderView v-else />
@@ -351,7 +355,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <SettingsPopover />
 
     <div v-if="dragging" class="drop-hint">
-      <div class="drop-card">松开以打开这份 Markdown</div>
+      <div class="drop-card">Drop to open this Markdown</div>
     </div>
 
     <input

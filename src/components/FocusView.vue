@@ -9,16 +9,19 @@ import { can } from '../state/useDocument'
 import { cursorId, focusMode, topSectionOf } from '../state/useUi'
 
 /**
- * 专注模式：一次只渲染一节。
+ * Focus mode: render one section at a time.
  *
- * 设计上的三个刻意选择：
+ * Three deliberate choices:
  *
- * 1. **只渲染当前节**，不是把别的变灰。灰掉的文字仍然占据视野、仍然在余光里
- *    抢注意力；不渲染才是真的不存在。
- * 2. **渲染整棵子树的原文**（section.content），不复用主视图那套逐节折叠的组件。
- *    专注模式要的是一段连续的、有头有尾的阅读，不是又一层抽屉。
- * 3. **底部是一个动作而不是一条滚动条**。读完按一下，标记已读并进入下一节——
- *    把「无限滚动」换成「有限循环」，每一轮都有明确的开始、结束和结果。
+ * 1. **Only the current section is rendered**, rather than dimming the rest.
+ *    Dimmed text still occupies the field of view and still competes for
+ *    attention; not rendering is the only way it truly is not there.
+ * 2. **The whole subtree's source is rendered** (section.content) rather than
+ *    reusing the main view's per-section folding. Focus mode wants one
+ *    continuous read with a beginning and an end, not another set of drawers.
+ * 3. **The bottom is an action, not a scrollbar.** Press once when done: mark it
+ *    read and move on — turning infinite scroll into a bounded loop where every
+ *    round has a definite start, end and outcome.
  */
 
 const sections = computed(() => docStructure.value?.sections ?? [])
@@ -39,7 +42,7 @@ function go(delta: number) {
   }
 }
 
-/** 读完 / 跳过之后自动前进——这是「循环」成立的关键一步 */
+/** Advance automatically after done/skip — the step that makes it a loop */
 function settle(next: 'read' | 'skipped') {
   if (!current.value) return
   setStatus(current.value.id, next)
@@ -54,12 +57,12 @@ defineExpose({ go, settle })
 <template>
   <div v-if="current" class="focus">
     <header class="focus-bar">
-      <button class="focus-exit" title="回到大纲 (Esc)" @click="focusMode = false">
-        ← 大纲
+      <button class="focus-exit" title="Back to outline (Esc)" @click="focusMode = false">
+        ← Outline
       </button>
 
       <div class="focus-pos meta">
-        第 {{ index + 1 }} / {{ sections.length }} 节
+        {{ index + 1 }} / {{ sections.length }}
         <span class="dot">·</span>
         {{ formatReadingTime(current.stats.readingMinutes) }}
         <span class="dot">·</span>
@@ -67,7 +70,7 @@ defineExpose({ go, settle })
       </div>
 
 
-      <div class="focus-track" :title="`已处理 ${progress.settled}/${progress.total}`">
+      <div class="focus-track" :title="`${progress.settled}/${progress.total} handled`">
         <span class="focus-fill" :style="{ width: `${progress.ratio * 100}%` }" />
       </div>
     </header>
@@ -87,32 +90,35 @@ defineExpose({ go, settle })
         </div>
 
         <!--
-          正文结束处就是终点。有终点，注意力才有目标梯度——
-          这是「一次只读一节」相对无限滚动的全部意义。
+          The end of the prose is the finish line. Attention needs a goal
+          gradient, and having one is the entire point of reading a section at a
+          time rather than scrolling forever.
         -->
         <!--
-          终点处的动作也是分场景的。「读完了 / 跳过」是待办隐喻，只在节本身是
-          待办时成立；论证型文档里那两个按钮讲不通，终点处该做的只是往下走。
+          The finish-line action is scenario-dependent too. "Done / skip" is a
+          to-do metaphor and only holds where the section is a task; on a prose
+          document those two buttons do not parse, and the only thing to do at
+          the end is move on.
         -->
         <footer class="focus-end">
           <div v-if="can('sectionMarks')" class="focus-actions">
             <button class="act act--primary" @click="settle('read')">
-              读完了
+              Done
               <span class="act-key">x</span>
             </button>
             <button class="act" @click="settle('skipped')">
-              跳过
+              Skip
               <span class="act-key">s</span>
             </button>
           </div>
           <div v-else class="focus-actions">
             <button class="act act--primary" :disabled="index >= sections.length - 1" @click="go(1)">
-              下一节
+              Next section
               <span class="act-key">j</span>
             </button>
           </div>
           <p v-if="can('sectionMarks') && status !== 'unread'" class="meta focus-status">
-            这一节已标记为{{ status === 'read' ? '已读' : '跳过' }}
+            Marked as {{ status === 'read' ? 'read' : 'skipped' }}
           </p>
         </footer>
       </article>
@@ -120,11 +126,11 @@ defineExpose({ go, settle })
 
     <nav class="focus-nav">
       <button :disabled="index <= 0" @click="go(-1)">
-        <span class="kbd">k</span> 上一节
+        <span class="kbd">k</span> Previous
       </button>
-      <span class="focus-nav-title">{{ sections[index + 1]?.title ?? '已是最后一节' }}</span>
+      <span class="focus-nav-title">{{ sections[index + 1]?.title ?? 'Last section' }}</span>
       <button :disabled="index >= sections.length - 1" @click="go(1)">
-        下一节 <span class="kbd">j</span>
+        Next <span class="kbd">j</span>
       </button>
     </nav>
   </div>
@@ -138,7 +144,7 @@ defineExpose({ go, settle })
   background: var(--paper);
 }
 
-/* ---------- 顶部：位置与进度，只保留这两样 ---------- */
+/* ---------- Top bar: position and progress, nothing else ---------- */
 
 .focus-bar {
   display: flex;
@@ -186,7 +192,7 @@ defineExpose({ go, settle })
   transition: width 0.24s ease;
 }
 
-/* ---------- 正文 ---------- */
+/* ---------- Body ---------- */
 
 .focus-scroll {
   overflow-y: auto;
@@ -226,7 +232,7 @@ defineExpose({ go, settle })
   margin-top: 24px;
 }
 
-/* ---------- 终点 ---------- */
+/* ---------- Finish line ---------- */
 
 .focus-end {
   margin-top: 40px;
@@ -287,7 +293,7 @@ defineExpose({ go, settle })
   margin: 9px 0 0;
 }
 
-/* ---------- 底部导航 ---------- */
+/* ---------- Bottom navigation ---------- */
 
 .focus-nav {
   display: flex;

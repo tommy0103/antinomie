@@ -1,19 +1,20 @@
 import sampleRaw from '../assets/sample-writing-a-language.md?raw'
 
 /**
- * 文件读取抽象层。
+ * File-loading abstraction.
  *
- * 现在只有浏览器实现。之所以要这一层，是因为浏览器拿不到文件的真实路径，
- * 也监听不了文件变化——这两件事恰好是把原型套进桌面壳（Tauri）之后最先要补的。
- * 把它们收在一个接口后面，将来换实现不用动上层任何代码。
+ * Browser-only for now. The layer exists because a browser cannot see a file's
+ * real path and cannot watch it for changes — exactly the two things a desktop
+ * shell (Tauri) would add first. Keeping them behind one interface means
+ * swapping the implementation later touches nothing above.
  */
 
 export interface LoadedDocument {
-  /** 用于生成 docId：同名文件重新生成时阅读状态得以保留 */
+  /** Used to derive the docId, so reading state survives regeneration of a same-named file */
   name: string
   raw: string
   source: 'builtin' | 'file' | 'paste'
-  /** 桌面实现里才会有 */
+  /** Present only in a desktop implementation */
   path?: string
 }
 
@@ -21,7 +22,7 @@ export interface FileAdapter {
   loadBuiltin(): Promise<LoadedDocument>
   loadFromFile(file: File): Promise<LoadedDocument>
   loadFromText(text: string, name?: string): Promise<LoadedDocument>
-  /** 能否监听文件变化并热重载。浏览器实现恒为 false。 */
+  /** Whether file changes can be watched. Always false in the browser. */
   readonly canWatch: boolean
 }
 
@@ -39,7 +40,7 @@ export const browserFileAdapter: FileAdapter = {
     return { name: file.name, raw, source: 'file' }
   },
 
-  async loadFromText(text: string, name = '未命名文档.md') {
+  async loadFromText(text: string, name = 'untitled.md') {
     return { name, raw: text, source: 'paste' }
   },
 }

@@ -6,10 +6,11 @@ import { checkedCount, isChecked, toggleChecked } from '../state/useReadState'
 import { activeFacet, cursorId, scrollToSection } from '../state/useUi'
 
 /**
- * 条目清单面板。
+ * Item checklist panel.
  *
- * 这份文档里有 70 多条加粗开头的列表项——文献、术语、待办。它们本来就是一份
- * 可勾选的清单，却被渲染成正文里彼此无关的几十行。这里把它们收拢、分组、可勾选。
+ * The sample carries seventy-odd bold-led list items — citations, terms, tasks.
+ * They already form one checkable list, but get rendered as dozens of unrelated
+ * lines. This gathers, groups and makes them checkable.
  */
 
 type Filter = 'all' | 'todo' | 'linked'
@@ -47,14 +48,14 @@ function goToSection(id: string | null) {
 <template>
   <aside class="panel">
     <header class="panel-head">
-      <h2 class="panel-title">条目清单</h2>
+      <h2 class="panel-title">Items</h2>
       <p class="meta">
-        {{ items.length }} 条 · 已勾选 {{ done }} · 含外链 {{ links.length }}
+        {{ items.length }} items · {{ done }} checked · {{ links.length }} with links
       </p>
       <div class="panel-filters">
-        <button class="chip chip--mini" :data-active="filter === 'all'" @click="filter = 'all'">全部</button>
-        <button class="chip chip--mini" :data-active="filter === 'todo'" @click="filter = 'todo'">未勾选</button>
-        <button class="chip chip--mini" :data-active="filter === 'linked'" @click="filter = 'linked'">有链接</button>
+        <button class="chip chip--mini" :data-active="filter === 'all'" @click="filter = 'all'">All</button>
+        <button class="chip chip--mini" :data-active="filter === 'todo'" @click="filter = 'todo'">Unchecked</button>
+        <button class="chip chip--mini" :data-active="filter === 'linked'" @click="filter = 'linked'">With links</button>
       </div>
     </header>
 
@@ -90,7 +91,7 @@ function goToSection(id: string | null) {
         </div>
       </section>
 
-      <p v-if="!groups.length" class="panel-empty meta">没有符合条件的条目</p>
+      <p v-if="!groups.length" class="panel-empty meta">No matching items</p>
     </div>
   </aside>
 </template>

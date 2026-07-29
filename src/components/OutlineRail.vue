@@ -27,7 +27,8 @@ const rows = computed(() => {
   for (const section of sections.value) {
     if (onlyUnread.value && statusOf(section.id) !== 'unread') continue
     out.push({ section, depth: 0 })
-    // 子节只在该节展开时出现在大纲里——大纲镜像文档当前的形态，而不是它的全貌
+    // Children appear in the outline only while their parent is expanded: the
+    // outline mirrors the document's current shape, not its full extent
     if (!isCollapsed(section.id)) {
       for (const child of section.children) out.push({ section: child, depth: 1 })
     }
@@ -43,7 +44,7 @@ function go(section: Section) {
 }
 
 function resume() {
-  // 有标记：跳到第一个还没处理的；没标记：跳到读到过的最远处
+  // With marks: jump to the first unhandled section. Without: to the furthest reached.
   const next = can('sectionMarks')
     ? firstUnsettled(sections.value)
     : furthestSection(sections.value)
@@ -61,26 +62,26 @@ function toggleAll(collapse: boolean) {
     <div class="rail-head">
       <div class="rail-progress">
         <span class="rail-progress-num">{{ progress.settled }}</span>
-        <span class="meta">/ {{ progress.total }} 节</span>
+        <span class="meta">/ {{ progress.total }}</span>
         <span v-if="can('sectionMarks') && progress.skipped" class="meta rail-skipped">
-          跳过 {{ progress.skipped }}
+          {{ progress.skipped }} skipped
         </span>
       </div>
       <button v-if="progress.settled < progress.total" class="resume" @click="resume">
-        继续上次 →
+        Resume →
       </button>
-      <p v-else class="meta rail-done">全部处理完毕</p>
+      <p v-else class="meta rail-done">All done</p>
     </div>
 
     <div class="rail-tools">
-      <!-- 「只看未读」依赖手动标记，没有标记就没有「未读」这个概念 -->
+      <!-- "Unread only" depends on manual marks; without them there is no such thing as unread -->
       <button v-if="can('sectionMarks')" class="chip chip--mini" :data-active="onlyUnread"
         @click="onlyUnread = !onlyUnread">
-        只看未读
+        Unread only
       </button>
       <span class="rail-tools-spacer" />
-      <button class="mini-link" title="全部折叠" @click="toggleAll(true)">折叠</button>
-      <button class="mini-link" title="全部展开" @click="toggleAll(false)">展开</button>
+      <button class="mini-link" title="Collapse all" @click="toggleAll(true)">Collapse</button>
+      <button class="mini-link" title="Expand all" @click="toggleAll(false)">Expand</button>
     </div>
 
     <nav class="rail-list">
@@ -104,7 +105,7 @@ function toggleAll(collapse: boolean) {
         </span>
       </button>
 
-      <p v-if="!rows.length" class="rail-empty meta">没有符合条件的节</p>
+      <p v-if="!rows.length" class="rail-empty meta">No matching sections</p>
     </nav>
   </aside>
 </template>

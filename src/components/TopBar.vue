@@ -7,8 +7,9 @@ import { activeFacet, cursorId, focusMode, helpOpen, searchOpen, settingsOpen, t
 
 const emit = defineEmits<{ (e: 'open-file'): void; (e: 'reset'): void }>()
 
-// 有手动标记就用标记算进度；没有就用「读到过的最远处」——
-// 两者都是真实的进度，只是来源不同，不该因为没有勾选就永远显示 0
+// With manual marks, progress comes from them; otherwise from the furthest point
+// reached. Both are real progress, just from different sources — the absence of
+// ticking should not pin the display at 0 forever.
 const progress = computed(() => {
   const sections = docStructure.value?.sections ?? []
   return can('sectionMarks') ? progressOf(sections) : furthestProgress(sections)
@@ -30,7 +31,7 @@ function enterFocus() {
 <template>
   <header class="topbar">
     <div class="topbar-left">
-      <button class="icon-button" :data-active="prefs.outlineVisible" title="大纲 (o)"
+      <button class="icon-button" :data-active="prefs.outlineVisible" title="Outline (o)"
         @click="prefs.outlineVisible = !prefs.outlineVisible">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <path d="M2 4h12M2 8h8M2 12h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
@@ -38,59 +39,59 @@ function enterFocus() {
       </button>
 
       <button class="doc-name" :title="loadedDoc?.name" @click="emit('open-file')">
-        {{ loadedDoc?.name ?? '未打开文档' }}
+        {{ loadedDoc?.name ?? 'No document' }}
       </button>
     </div>
 
     <div class="topbar-center">
       <!--
-        分面芯片。只有检测到重复 schema 的文档才会出现——
-        没有 schema 的文档不该被塞一排无意义的按钮。
+        Facet chips. Only appear for documents with a detected repeated schema —
+        a document without one should not be given a row of meaningless buttons.
       -->
       <template v-if="facets.length">
-        <span class="facet-label meta">只看</span>
+        <span class="facet-label meta">Only</span>
         <button
           v-for="facet in facets"
           :key="facet.key"
           class="chip"
           :data-active="activeFacet === facet.key"
-          :title="`${facet.count}/${docStructure?.sections.length ?? 0} 节含此字段`"
+          :title="`${facet.count}/${docStructure?.sections.length ?? 0} sections have this field`"
           @click="pickFacet(facet.key)"
         >
           {{ facet.label }}
           <span class="facet-count">{{ facet.count }}</span>
         </button>
-        <button v-if="activeFacet" class="chip chip--clear" @click="pickFacet(null)">回到全文</button>
+        <button v-if="activeFacet" class="chip chip--clear" @click="pickFacet(null)">Back to full text</button>
       </template>
     </div>
 
     <div class="topbar-right">
       <div class="progress" :title="can('sectionMarks')
-          ? `已读 ${progress.read} · 跳过 ${progress.skipped} · 共 ${progress.total}`
-          : `读到第 ${progress.settled} 节 · 共 ${progress.total} 节`"
+          ? `${progress.read} read · ${progress.skipped} skipped · ${progress.total} total`
+          : `reached section ${progress.settled} of ${progress.total}`"
 >
-        <span class="progress-text meta">{{ progress.settled }}/{{ progress.total }} 节</span>
+        <span class="progress-text meta">{{ progress.settled }}/{{ progress.total }}</span>
         <span class="progress-track">
           <span class="progress-fill" :style="{ width: `${progress.ratio * 100}%` }" />
         </span>
       </div>
 
-      <button class="icon-button" title="专注模式：一次只读一节 (Enter)" @click="enterFocus">
+      <button class="icon-button" title="Focus mode: one section at a time (Enter)" @click="enterFocus">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5" />
           <circle cx="8" cy="8" r="1.8" fill="currentColor" />
         </svg>
       </button>
 
-      <button class="icon-button" title="搜索 (/)" @click="searchOpen = true">
+      <button class="icon-button" title="Search (/)" @click="searchOpen = true">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" />
           <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>
       </button>
 
-      <!-- 条目勾选只对「条目是待办」的文档成立，论证型文档上整个不出现 -->
-      <button v-if="can('checklist')" class="icon-button" :data-active="prefs.panelVisible" title="条目清单 (l)"
+      <!-- Item checking only holds where items are tasks; entirely absent on prose documents -->
+      <button v-if="can('checklist')" class="icon-button" :data-active="prefs.panelVisible" title="Item checklist (l)"
         @click="prefs.panelVisible = !prefs.panelVisible">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <path d="M3 4.5l1.4 1.4L7 3.3M3 11.5l1.4 1.4L7 10.3M9.5 5h4M9.5 12h4"
@@ -99,7 +100,7 @@ function enterFocus() {
       </button>
 
 
-      <button class="icon-button" :data-active="settingsOpen" title="阅读设置"
+      <button class="icon-button" :data-active="settingsOpen" title="Reading settings"
         @click="settingsOpen = !settingsOpen">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
@@ -109,7 +110,7 @@ function enterFocus() {
         </svg>
       </button>
 
-      <button class="icon-button" title="快捷键 (?)" @click="helpOpen = true">
+      <button class="icon-button" title="Keyboard shortcuts (?)" @click="helpOpen = true">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4" />
           <path d="M6.3 6.2a1.8 1.8 0 113.1 1.2c-.6.5-1.4.8-1.4 1.7" fill="none" stroke="currentColor"

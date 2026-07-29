@@ -31,7 +31,7 @@ function pick(index: number) {
 
   activeFacet.value = null
   if (hit.section) {
-    // 命中可能落在折叠着的节里，先把它连同祖先一起展开
+    // The hit may sit inside a collapsed section; expand it and its ancestors first
     revealSection(hit.section, structure.flat)
     cursorId.value = hit.section.id
     nextTick(() => scrollToSection(hit.section!.id, 'auto'))
@@ -67,11 +67,11 @@ function onKeydown(event: KeyboardEvent) {
           ref="input"
           v-model="searchQuery"
           type="text"
-          placeholder="全文搜索…"
+          placeholder="Search…"
           spellcheck="false"
           @keydown="onKeydown"
         />
-        <span v-if="searchQuery" class="meta search-count">{{ total }} 处 · {{ hits.length }} 节</span>
+        <span v-if="searchQuery" class="meta search-count">{{ total }} in {{ hits.length }} sections</span>
       </div>
 
       <div v-if="searchQuery" class="search-results">
@@ -92,13 +92,13 @@ function onKeydown(event: KeyboardEvent) {
           </p>
         </button>
 
-        <p v-if="!hits.length" class="search-empty meta">没有匹配</p>
+        <p v-if="!hits.length" class="search-empty meta">No matches</p>
       </div>
 
       <footer class="search-foot meta">
-        <span><span class="kbd">↑</span><span class="kbd">↓</span> 选择</span>
-        <span><span class="kbd">↵</span> 跳转并展开</span>
-        <span><span class="kbd">esc</span> 关闭</span>
+        <span><span class="kbd">↑</span><span class="kbd">↓</span> select</span>
+        <span><span class="kbd">↵</span> go and expand</span>
+        <span><span class="kbd">esc</span> close</span>
       </footer>
     </div>
   </div>

@@ -13,14 +13,16 @@ import {
 } from '../state/useReferences'
 
 /**
- * 引用悬停预览卡片。
+ * Hover preview card for references.
  *
- * 存在的全部理由：**看一眼就够的时候，不要发生跳转。**
- * 跳转的代价是丢失阅读位置，而设计文档里跟着 §N 翻回去、然后回不到原处，
- * 是「读着读着得回头重读」最可控的一个成因。
+ * Its entire reason for existing: **when a glance is enough, do not jump.**
+ * A jump costs your reading position, and following a §N in a design document
+ * and failing to get back is the most tractable cause of "I keep having to
+ * re-read".
  *
- * 因此卡片里放的是「够不够判断要不要真的跳过去」所需的最小信息：
- * 标题、开头几句、篇幅、以及它总共被引用了多少次（引得多说明是枢纽，值得读透）。
+ * So the card carries the minimum needed to decide whether the jump is worth
+ * making: title, opening sentences, length, and how many times the target is
+ * referenced overall (heavily referenced means it is a hub, worth reading properly).
  */
 
 const MARGIN = 10
@@ -29,7 +31,7 @@ const WIDTH = 380
 function expand() {
   const p = preview.value
   if (!p) return
-  // 展开在触发这次预览的那个引用所在的块之后
+  // Expand after the block containing the reference that triggered this preview
   const anchor = document.elementFromPoint(
     p.anchor.left + p.anchor.width / 2,
     p.anchor.top + p.anchor.height / 2,
@@ -41,7 +43,7 @@ function expand() {
 function jump() {
   const p = preview.value
   if (!p) return
-  // 术语与 §N 最终都跳到同一种东西（一个 Section），走同一条返回栈
+  // Terms and §N both land on the same thing (a Section) via the same return stack
   if (p.kind === 'term') gotoTerm(p.section.title.match(/[A-Za-z][A-Za-z0-9_]{2,}/)?.[0] ?? '')
   else gotoRef(sectionNumber(p.section.title) ?? '')
 }
@@ -50,7 +52,7 @@ const position = computed(() => {
   const p = preview.value
   if (!p) return null
   const a = p.anchor
-  // 默认贴在引用下方；下方放不下就翻到上方
+  // Below the reference by default; flips above when there is no room
   const below = a.bottom + MARGIN
   const flip = below + 200 > window.innerHeight && a.top > 220
   const left = Math.min(Math.max(MARGIN, a.left - 20), window.innerWidth - WIDTH - MARGIN)
@@ -70,7 +72,7 @@ const position = computed(() => {
     @mouseleave="hidePreview"
   >
     <header class="xref-card-head">
-      <span v-if="preview.kind === 'term'" class="xref-card-kind">定义于</span>
+      <span v-if="preview.kind === 'term'" class="xref-card-kind">defined in</span>
       <span class="xref-card-title">{{ preview.section.title }}</span>
       <span class="meta">{{ formatReadingTime(preview.section.stats.readingMinutes) }}</span>
     </header>
@@ -79,19 +81,20 @@ const position = computed(() => {
 
     <footer class="xref-card-foot">
       <span v-if="preview.kind === 'term'" class="meta">
-        这个术语在全文出现 {{ preview.usages }} 次
+        This term occurs {{ preview.usages }} times
       </span>
       <span v-else-if="preview.backlinks.length > 1" class="meta">
-        全文共 {{ preview.backlinks.length }} 处引用这一节
+        {{ preview.backlinks.length }} references to this section
       </span>
-      <span v-else class="meta">仅此一处引用</span>
+      <span v-else class="meta">Referenced once</span>
       <span class="xref-card-actions">
         <!--
-          「在此处展开」排在前面：它是默认动作。跳过去要付出丢失阅读位置的风险
-          （虽然有返回栈），就地展开没有这个代价。
+          "Expand here" comes first because it is the default action. Jumping
+          risks your reading position (return stack notwithstanding); expanding
+          in place does not.
         -->
-        <button class="xref-card-go" @click="expand">在此处展开</button>
-        <button class="xref-card-go xref-card-go--weak" @click="jump">跳过去 →</button>
+        <button class="xref-card-go" @click="expand">Expand here</button>
+        <button class="xref-card-go xref-card-go--weak" @click="jump">Go there →</button>
       </span>
     </footer>
   </div>
