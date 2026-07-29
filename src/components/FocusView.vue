@@ -4,7 +4,8 @@ import MarkdownRender from 'markstream-vue'
 import { formatReadingTime, formatVolume } from '../core/stats'
 import { docStructure } from '../state/useDocument'
 import { renderProps } from '../render/renderProps'
-import { progressOf, setStatus, statusOf } from '../state/useReadState'
+import { furthestProgress, progressOf, setStatus, statusOf } from '../state/useReadState'
+import { can } from '../state/useDocument'
 import { cursorId, focusMode, topSectionOf } from '../state/useUi'
 
 /**
@@ -25,7 +26,9 @@ const current = computed(() => topSectionOf(sections.value, cursorId.value))
 const index = computed(() =>
   current.value ? sections.value.findIndex((s) => s.id === current.value!.id) : -1,
 )
-const progress = computed(() => progressOf(sections.value))
+const progress = computed(() =>
+  can('sectionMarks') ? progressOf(sections.value) : furthestProgress(sections.value),
+)
 const status = computed(() => (current.value ? statusOf(current.value.id) : 'unread'))
 
 function go(delta: number) {
@@ -43,6 +46,7 @@ function settle(next: 'read' | 'skipped') {
   if (index.value + 1 < sections.value.length) go(1)
   else focusMode.value = false
 }
+
 
 defineExpose({ go, settle })
 </script>
@@ -62,6 +66,7 @@ defineExpose({ go, settle })
         {{ formatVolume(current.stats) }}
       </div>
 
+
       <div class="focus-track" :title="`已处理 ${progress.settled}/${progress.total}`">
         <span class="focus-fill" :style="{ width: `${progress.ratio * 100}%` }" />
       </div>
@@ -77,7 +82,7 @@ defineExpose({ go, settle })
         </h1>
         <p v-if="current.marks.note" class="focus-note">{{ current.marks.note }}</p>
 
-        <div v-autospace class="prose">
+        <div v-autospace v-refs class="prose">
           <MarkdownRender :content="current.content" v-bind="renderProps" />
         </div>
 
@@ -85,8 +90,12 @@ defineExpose({ go, settle })
           正文结束处就是终点。有终点，注意力才有目标梯度——
           这是「一次只读一节」相对无限滚动的全部意义。
         -->
+        <!--
+          终点处的动作也是分场景的。「读完了 / 跳过」是待办隐喻，只在节本身是
+          待办时成立；论证型文档里那两个按钮讲不通，终点处该做的只是往下走。
+        -->
         <footer class="focus-end">
-          <div class="focus-actions">
+          <div v-if="can('sectionMarks')" class="focus-actions">
             <button class="act act--primary" @click="settle('read')">
               读完了
               <span class="act-key">x</span>
@@ -96,7 +105,13 @@ defineExpose({ go, settle })
               <span class="act-key">s</span>
             </button>
           </div>
-          <p v-if="status !== 'unread'" class="meta focus-status">
+          <div v-else class="focus-actions">
+            <button class="act act--primary" :disabled="index >= sections.length - 1" @click="go(1)">
+              下一节
+              <span class="act-key">j</span>
+            </button>
+          </div>
+          <p v-if="can('sectionMarks') && status !== 'unread'" class="meta focus-status">
             这一节已标记为{{ status === 'read' ? '已读' : '跳过' }}
           </p>
         </footer>
@@ -250,6 +265,16 @@ defineExpose({ go, settle })
 .act--primary:hover {
   color: var(--paper-raised);
   filter: brightness(1.08);
+}
+
+.act:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.act:disabled:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink-soft);
 }
 
 .act-key {

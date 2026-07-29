@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { describeKind } from '../core/shape'
-import { docStructure, documentShape } from '../state/useDocument'
+import { can, capabilities, docStructure, documentShape } from '../state/useDocument'
 import { resetDocument } from '../state/useReadState'
 import { prefs, type FoldMode, type Measure, type ThemeMode } from '../state/usePrefs'
 import { settingsOpen } from '../state/useUi'
@@ -85,6 +85,22 @@ function reset() {
 
       <hr />
 
+      <!--
+        能力集必须摊出来。功能凭空消失比功能没用更让人困惑——
+        写清楚开了什么、没开什么、凭什么，才不像是 bug。
+      -->
+      <section class="row row--stack">
+        <span class="row-label">本文档启用的能力</span>
+        <ul class="caps">
+          <li v-for="c in capabilities" :key="c.id" :data-on="c.on">
+            <span class="cap-name">{{ c.label }}</span>
+            <span class="cap-reason">{{ c.reason }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <hr />
+
       <label class="toggle">
         <input v-model="prefs.autospace" type="checkbox" />
         <span>中英文之间自动加空格</span>
@@ -97,7 +113,8 @@ function reset() {
         <input v-model="prefs.preserveLineBreaks" type="checkbox" />
         <span>保留段落内的换行</span>
       </label>
-      <label class="toggle">
+      <!-- 没有手动标记的文档，「标记已读后…」这个开关本身就没有意义 -->
+      <label v-if="can('sectionMarks')" class="toggle">
         <input v-model="prefs.autoCollapseRead" type="checkbox" />
         <span>标记已读后自动折叠</span>
       </label>
@@ -202,6 +219,51 @@ hr {
 
 .note {
   margin: 7px 0 0;
+}
+
+.caps {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.caps li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 0 5px 15px;
+  position: relative;
+}
+
+.caps li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--rule-strong);
+}
+
+.caps li[data-on='true']::before {
+  background: var(--read);
+  border-color: var(--read);
+}
+
+.cap-name {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.caps li[data-on='false'] .cap-name {
+  color: var(--ink-faint);
+}
+
+.cap-reason {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-faint);
 }
 
 .toggle {

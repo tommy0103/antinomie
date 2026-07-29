@@ -42,6 +42,8 @@ const groups = [
       { keys: ['f'], label: '切换到下一个分面' },
       { keys: ['t'], label: '切换主题' },
       { keys: ['?'], label: '本帮助' },
+      { keys: ['⌫'], label: '跟着引用跳转后，回到原处' },
+      { keys: ['esc'], label: '收起所有就地展开的内容' },
       { keys: ['esc'], label: '关闭浮层 / 回到全文' },
     ],
   },

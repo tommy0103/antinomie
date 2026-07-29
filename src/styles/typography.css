@@ -415,3 +415,64 @@
 }
 
 
+/* ------------------------------------------------------------------
+ * 11. 交叉引用
+ *
+ * 设计文档不停地引用自己（验证用的那份有 23 处 §N）。这类引用在纸上只能靠
+ * 记或者靠翻，而靠翻的代价是丢失阅读位置——「读着读着得回头重读」在这类文档里
+ * 往往就是这么来的。
+ *
+ * 所以样式上刻意做轻：它是个可用的把手，不是个吸引点击的按钮。真正的动作是
+ * 悬停预览，看一眼就够的时候根本不该发生跳转。
+ * ------------------------------------------------------------------ */
+
+.prose .xref {
+  color: var(--accent);
+  cursor: pointer;
+  border-bottom: 1px dashed var(--accent-soft);
+  padding-bottom: 1px;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.prose .xref:hover {
+  background: var(--accent-wash);
+  border-bottom-style: solid;
+  border-radius: 2px;
+}
+
+/*
+ * 悬空引用：指向不存在的编号，多半是重构时漏改的。
+ * 不做成链接——点过去无处可去比不可点更糟——但要让人看见。
+ */
+.prose .xref[data-resolved='false'] {
+  color: var(--ink-faint);
+  cursor: help;
+  border-bottom: 1px dotted var(--ink-ghost);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-ghost);
+}
+
+.prose .xref[data-resolved='false']:hover {
+  background: none;
+  border-bottom-style: dotted;
+}
+
+/*
+ * 术语。比 §N 更轻——§N 是作者显式指的路，术语只是「这个词被定义过」的提醒。
+ * 而且术语出现得多，标记稍重一点整页就花了。
+ */
+.prose .xterm {
+  color: inherit;
+  cursor: help;
+  border-bottom: 1px dotted var(--ink-ghost);
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.prose .xterm:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: var(--accent-wash);
+  border-radius: 2px;
+}
+

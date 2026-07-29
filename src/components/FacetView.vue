@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import MarkdownRender from 'markstream-vue'
 import { sectionsMissingFacet, sliceByFacet } from '../core/facets'
-import { docStructure, facets } from '../state/useDocument'
+import { can, docStructure, facets } from '../state/useDocument'
 import { cycleStatus, statusOf } from '../state/useReadState'
 import { renderProps } from '../render/renderProps'
 import { activeFacet, cursorId, scrollToSection } from '../state/useUi'
@@ -36,7 +36,7 @@ function backToSection(id: string) {
         <section v-for="slice in slices" :key="slice.child.id" class="slice"
           :data-status="statusOf(slice.section.id)">
           <header class="slice-head">
-            <button class="slice-status" :data-status="statusOf(slice.section.id)"
+            <button v-if="can('sectionMarks')" class="slice-status" :data-status="statusOf(slice.section.id)"
               title="标记这一节" @click="cycleStatus(slice.section.id)">
               <svg v-if="statusOf(slice.section.id) === 'read'" viewBox="0 0 16 16" width="10" height="10">
                 <path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" stroke-width="2.2"
@@ -55,7 +55,7 @@ function backToSection(id: string) {
             </button>
           </header>
 
-          <div v-autospace class="prose slice-body">
+          <div v-autospace v-refs class="prose slice-body">
             <MarkdownRender :content="slice.child.content" v-bind="renderProps" />
           </div>
         </section>

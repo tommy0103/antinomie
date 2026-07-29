@@ -1,5 +1,8 @@
 import { computed, ref, shallowRef } from 'vue'
+import { decideCapabilities, isOn, type CapabilityId } from '../core/capabilities'
+import { buildCrossRefs } from '../core/crossrefs'
 import { detectFacets } from '../core/facets'
+import { buildGlossary } from '../core/glossary'
 import { documentId } from '../core/ids'
 import { extractItems, groupItems } from '../core/items'
 import { extractLinks } from '../core/links'
@@ -29,6 +32,31 @@ export const facets = computed(() => (structure.value ? detectFacets(structure.v
 export const items = computed(() => (structure.value ? extractItems(structure.value) : []))
 export const itemGroups = computed(() => groupItems(items.value))
 export const links = computed(() => (structure.value ? extractLinks(structure.value) : []))
+
+/**
+ * 这份文档该开哪些能力。
+ *
+ * 关键在于它是**减法**：不适用的能力整个从界面消失，而不是灰掉或藏起来。
+ * 多余的功能不只是没用，它还在占注意力——设计文档上挂着一个「条目勾选」，
+ * 会让人以为那些列表项是待办。
+ */
+export const capabilities = computed(() => {
+  const parsed = structure.value
+  const detected = shape.value
+  if (!parsed || !detected) return []
+  return decideCapabilities({
+    structure: parsed,
+    shape: detected,
+    facets: detectFacets(parsed),
+    items: extractItems(parsed),
+    crossrefs: buildCrossRefs(parsed),
+    glossary: buildGlossary(parsed),
+  })
+})
+
+export function can(id: CapabilityId): boolean {
+  return isOn(capabilities.value, id)
+}
 
 export const documentShape = computed(() => shape.value)
 export const document = computed(() => loaded.value)

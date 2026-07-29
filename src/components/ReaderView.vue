@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MarkdownRender from 'markstream-vue'
 import { docStructure } from '../state/useDocument'
+import { notePosition } from '../state/useReadState'
 import { renderProps } from '../render/renderProps'
 import { visibleId } from '../state/useUi'
 import SectionNode from './SectionNode.vue'
@@ -24,7 +25,10 @@ function observeSections() {
         .filter((e) => e.isIntersecting)
         .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
       if (visible.length) {
-        visibleId.value = visible[0].target.id.replace(/^section-/, '')
+        const id = visible[0].target.id.replace(/^section-/, '')
+        visibleId.value = id
+        // 顺便推进「读到过的最远处」——不做手动标记的文档靠它算进度
+        notePosition(docStructure.value?.sections ?? [], id, root.scrollTop)
       }
     },
     { root, rootMargin: '-8% 0px -70% 0px', threshold: 0 },
@@ -51,7 +55,7 @@ defineExpose({ scroller })
     <article v-if="docStructure" class="reader-inner">
       <header class="doc-head">
         <h1 v-if="docStructure.title" class="doc-title">{{ docStructure.title }}</h1>
-        <div v-if="docStructure.lead" v-autospace class="prose doc-lead">
+        <div v-if="docStructure.lead" v-autospace v-refs class="prose doc-lead">
           <MarkdownRender :content="docStructure.lead" v-bind="renderProps" />
         </div>
       </header>

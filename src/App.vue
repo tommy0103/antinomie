@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import FacetView from './components/FacetView.vue'
+import InlineExpansion from './components/InlineExpansion.vue'
+import ReferenceCard from './components/ReferenceCard.vue'
+import NavBack from './components/NavBack.vue'
 import FocusView from './components/FocusView.vue'
 import ItemPanel from './components/ItemPanel.vue'
 import OutlineRail from './components/OutlineRail.vue'
@@ -10,9 +13,11 @@ import SettingsPopover from './components/SettingsPopover.vue'
 import ShortcutHelp from './components/ShortcutHelp.vue'
 import TopBar from './components/TopBar.vue'
 import { isMarkdownFile } from './platform/fileAdapter'
-import { docStructure, facets, isLoading, loadError, openBuiltin, openFile } from './state/useDocument'
+import { can, docStructure, facets, isLoading, loadError, openBuiltin, openFile } from './state/useDocument'
 import {
   firstUnsettled,
+  furthestProgress,
+  furthestSection,
   progressOf,
   setAllCollapsed,
   setCollapsed,
@@ -32,6 +37,7 @@ import {
   settingsOpen,
   topSectionOf,
 } from './state/useUi'
+import { canGoBack, collapseAllExpansions, expansions, goBack } from './state/useReferences'
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const dragging = ref(false)
@@ -51,8 +57,11 @@ onMounted(() => {
 // 全新的文档不跳转，让人先看到标题与引言。
 watch(docStructure, (structure) => {
   if (!structure) return
-  const progress = progressOf(structure.sections)
-  const next = firstUnsettled(structure.sections)
+  // 「继续上次」的来源取决于这份文档有没有手动标记：
+  // 有标记 → 第一个未处理的节；没标记 → 读到过的最远处
+  const marks = can('sectionMarks')
+  const progress = marks ? progressOf(structure.sections) : furthestProgress(structure.sections)
+  const next = marks ? firstUnsettled(structure.sections) : furthestSection(structure.sections)
   cursorId.value = next?.id ?? structure.sections[0]?.id ?? null
   if (progress.settled > 0 && next) {
     requestAnimationFrame(() => scrollToSection(next.id, 'auto'))
@@ -99,7 +108,9 @@ function moveCursor(delta: number) {
 }
 
 function jumpToUnread() {
-  const next = firstUnsettled(sections.value)
+  const next = can('sectionMarks')
+    ? firstUnsettled(sections.value)
+    : furthestSection(sections.value)
   if (next) {
     cursorId.value = next.id
     scrollToSection(next.id)
@@ -158,6 +169,7 @@ function onKeydown(event: KeyboardEvent) {
 
   if (event.key === 'Escape') {
     if (searchOpen.value || helpOpen.value || settingsOpen.value) closeOverlays()
+    else if (expansions.value.length) collapseAllExpansions()
     else if (focusMode.value) focusMode.value = false
     else if (activeFacet.value) activeFacet.value = null
     return
@@ -171,6 +183,14 @@ function onKeydown(event: KeyboardEvent) {
   // 专注模式有自己的一套键：导航以顶层节为单位，标记后自动前进
   if (focusMode.value) {
     switch (event.key) {
+      case ' ': {
+        // 空格翻页。正文在自己的滚动容器里，容器没有焦点时浏览器的默认翻页
+        // 走不到，所以这里显式接管——不接管的话空格会变成什么都不做。
+        event.preventDefault()
+        const scroller = document.querySelector('.focus-scroll')
+        scroller?.scrollBy({ top: scroller.clientHeight * 0.85, behavior: 'smooth' })
+        break
+      }
       case 'j':
       case 'n':
         event.preventDefault()
@@ -220,12 +240,16 @@ function onKeydown(event: KeyboardEvent) {
       }
       break
     case 'x':
-      event.preventDefault()
-      markCursor('read')
+      if (can('sectionMarks')) {
+        event.preventDefault()
+        markCursor('read')
+      }
       break
     case 's':
-      event.preventDefault()
-      markCursor('skipped')
+      if (can('sectionMarks')) {
+        event.preventDefault()
+        markCursor('skipped')
+      }
       break
     case 'e':
       if (structure) setAllCollapsed(structure.flat, structure.sections, false)
@@ -237,7 +261,14 @@ function onKeydown(event: KeyboardEvent) {
       prefs.outlineVisible = !prefs.outlineVisible
       break
     case 'l':
-      prefs.panelVisible = !prefs.panelVisible
+      if (can('checklist')) prefs.panelVisible = !prefs.panelVisible
+      break
+    case 'Backspace':
+      // 跟着引用跳过去之后回到原处——回的是精确滚动位置，不是节的开头
+      if (canGoBack()) {
+        event.preventDefault()
+        goBack()
+      }
       break
     case 'f':
       event.preventDefault()
@@ -296,7 +327,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <div
       class="app-body"
       :data-rail="prefs.outlineVisible && !focusMode ? 'shown' : 'hidden'"
-      :data-panel="prefs.panelVisible && !focusMode ? 'shown' : 'hidden'"
+      :data-panel="can('checklist') && prefs.panelVisible && !focusMode ? 'shown' : 'hidden'"
     >
       <OutlineRail v-show="prefs.outlineVisible && !focusMode" />
 
@@ -308,9 +339,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <ReaderView v-else />
       </main>
 
-      <ItemPanel v-show="prefs.panelVisible && !focusMode" />
+  
+      <ItemPanel v-show="can('checklist') && prefs.panelVisible && !focusMode" />
     </div>
 
+    <InlineExpansion />
+    <NavBack />
+    <ReferenceCard />
     <SearchOverlay />
     <ShortcutHelp />
     <SettingsPopover />

@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { docStructure, document as loadedDoc, facets } from '../state/useDocument'
-import { progressOf } from '../state/useReadState'
+import { can, docStructure, document as loadedDoc, facets } from '../state/useDocument'
+import { furthestProgress, progressOf } from '../state/useReadState'
 import { prefs } from '../state/usePrefs'
 import { activeFacet, cursorId, focusMode, helpOpen, searchOpen, settingsOpen, topSectionOf } from '../state/useUi'
 
 const emit = defineEmits<{ (e: 'open-file'): void; (e: 'reset'): void }>()
 
-const progress = computed(() => progressOf(docStructure.value?.sections ?? []))
+// 有手动标记就用标记算进度；没有就用「读到过的最远处」——
+// 两者都是真实的进度，只是来源不同，不该因为没有勾选就永远显示 0
+const progress = computed(() => {
+  const sections = docStructure.value?.sections ?? []
+  return can('sectionMarks') ? progressOf(sections) : furthestProgress(sections)
+})
 
 function pickFacet(key: string | null) {
   activeFacet.value = activeFacet.value === key ? null : key
@@ -60,7 +65,10 @@ function enterFocus() {
     </div>
 
     <div class="topbar-right">
-      <div class="progress" :title="`已读 ${progress.read} · 跳过 ${progress.skipped} · 共 ${progress.total}`">
+      <div class="progress" :title="can('sectionMarks')
+          ? `已读 ${progress.read} · 跳过 ${progress.skipped} · 共 ${progress.total}`
+          : `读到第 ${progress.settled} 节 · 共 ${progress.total} 节`"
+>
         <span class="progress-text meta">{{ progress.settled }}/{{ progress.total }} 节</span>
         <span class="progress-track">
           <span class="progress-fill" :style="{ width: `${progress.ratio * 100}%` }" />
@@ -81,13 +89,15 @@ function enterFocus() {
         </svg>
       </button>
 
-      <button class="icon-button" :data-active="prefs.panelVisible" title="条目清单 (l)"
+      <!-- 条目勾选只对「条目是待办」的文档成立，论证型文档上整个不出现 -->
+      <button v-if="can('checklist')" class="icon-button" :data-active="prefs.panelVisible" title="条目清单 (l)"
         @click="prefs.panelVisible = !prefs.panelVisible">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <path d="M3 4.5l1.4 1.4L7 3.3M3 11.5l1.4 1.4L7 10.3M9.5 5h4M9.5 12h4"
             fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </button>
+
 
       <button class="icon-button" :data-active="settingsOpen" title="阅读设置"
         @click="settingsOpen = !settingsOpen">

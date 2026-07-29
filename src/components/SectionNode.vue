@@ -4,6 +4,7 @@ import MarkdownRender from 'markstream-vue'
 import type { Section } from '../core/types'
 import { formatReadingTime, formatVolume } from '../core/stats'
 import { cycleStatus, isCollapsed, statusOf, toggleCollapse } from '../state/useReadState'
+import { can } from '../state/useDocument'
 import { renderProps } from '../render/renderProps'
 import { cursorId } from '../state/useUi'
 
@@ -49,7 +50,9 @@ function onCycleStatus(event: MouseEvent) {
     :data-pseudo="section.isPseudo"
   >
     <header class="section-head" @click="onToggle">
+      <!-- 手动三态标记只对「节 = 待办」的文档成立，论证型文档上不出现 -->
       <button
+        v-if="can('sectionMarks')"
         class="status-dot"
         :data-status="status"
         :title="status === 'unread' ? '标记为已读' : status === 'read' ? '标记为跳过' : '恢复为未读'"
@@ -87,7 +90,7 @@ function onCycleStatus(event: MouseEvent) {
     </header>
 
     <div v-if="!collapsed" class="section-body">
-      <div v-if="section.body" v-autospace class="prose">
+      <div v-if="section.body" v-autospace v-refs class="prose">
         <MarkdownRender :content="section.body" v-bind="renderProps" />
       </div>
 

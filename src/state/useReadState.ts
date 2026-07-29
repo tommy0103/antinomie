@@ -17,13 +17,17 @@ interface DocState {
   collapsed: Record<string, boolean>
   checked: Record<string, boolean>
   lastSectionId: string | null
+  /** 自动记录：读到过的最远的那一节。论证型文档靠它算进度，不靠手动标记。 */
+  furthestId: string | null
+  /** 精确滚动位置，用于「回到你刚才那一行」而不是「回到那一节的开头」 */
+  lastScrollTop: number
 }
 
 const VERSION = 'v1'
 const keyFor = (docId: string) => `antinomie:doc:${docId}:${VERSION}`
 
 function emptyState(): DocState {
-  return { status: {}, collapsed: {}, checked: {}, lastSectionId: null }
+  return { status: {}, collapsed: {}, checked: {}, lastSectionId: null, furthestId: null, lastScrollTop: 0 }
 }
 
 const currentDocId = ref<string>('')
@@ -90,7 +94,32 @@ export function switchDocument(
     collapsed,
     checked: restored.checked,
     lastSectionId: restored.lastSectionId,
+    furthestId: restored.furthestId ?? null,
+    lastScrollTop: restored.lastScrollTop ?? 0,
   })
+}
+
+/**
+ * 自动记录阅读位置。
+ *
+ * 论证型文档不做每节三态标记（「跳过一段论证」讲不通），但仍然需要知道读到哪——
+ * 33 分钟的文档必然跨多次阅读。所以这里由滚动位置推进度：只前进不后退，
+ * 往回翻查引用不该让进度倒退。
+ */
+export function notePosition(sections: Section[], visibleSectionId: string | null, scrollTop: number): void {
+  state.lastScrollTop = scrollTop
+  if (!visibleSectionId) return
+  const at = sections.findIndex((s) => s.id === visibleSectionId)
+  const furthest = sections.findIndex((s) => s.id === state.furthestId)
+  if (at > furthest) state.furthestId = visibleSectionId
+}
+
+export function furthestSection(sections: Section[]): Section | null {
+  return sections.find((s) => s.id === state.furthestId) ?? null
+}
+
+export function lastScrollTop(): number {
+  return state.lastScrollTop
 }
 
 export function statusOf(id: string): ReadStatus {
@@ -187,6 +216,19 @@ export function progressOf(sections: Section[]): Progress {
   return { read, skipped, total, settled, ratio: total ? settled / total : 0 }
 }
 
+/** 由「读到过的最远处」算出的进度，供不做手动标记的文档使用 */
+export function furthestProgress(sections: Section[]): Progress {
+  const at = sections.findIndex((s) => s.id === state.furthestId)
+  const settled = at + 1
+  return {
+    read: settled,
+    skipped: 0,
+    total: sections.length,
+    settled,
+    ratio: sections.length ? settled / sections.length : 0,
+  }
+}
+
 /** 第一个未处理的节，用于「继续上次」 */
 export function firstUnsettled(sections: Section[]): Section | null {
   return sections.find((s) => statusOf(s.id) === 'unread') ?? null
@@ -196,6 +238,8 @@ export function resetDocument(sections: Section[], flat: Section[]): void {
   state.status = {}
   state.checked = {}
   state.lastSectionId = null
+  state.furthestId = null
+  state.lastScrollTop = 0
   const topLevel = new Set(sections.map((s) => s.id))
   for (const s of flat) state.collapsed[s.id] = defaultCollapsed(topLevel.has(s.id))
 }

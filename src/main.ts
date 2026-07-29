@@ -1,6 +1,7 @@
 import { createApp, watchEffect } from 'vue'
 import App from './App.vue'
 import { vAutospace } from './directives/vAutospace'
+import { vReferences } from './directives/vReferences'
 import { MEASURE_CH, prefs } from './state/usePrefs'
 
 import 'markstream-vue/index.css'
@@ -33,4 +34,7 @@ function bindPrefsToRoot(): void {
 
 bindPrefsToRoot()
 
-createApp(App).directive('autospace', vAutospace).mount('#app')
+createApp(App)
+  .directive('autospace', vAutospace)
+  .directive('refs', vReferences)
+  .mount('#app')

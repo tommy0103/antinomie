@@ -5,17 +5,22 @@ import type { Section } from '../core/types'
 import { docStructure } from '../state/useDocument'
 import {
   firstUnsettled,
+  furthestProgress,
+  furthestSection,
   isCollapsed,
   progressOf,
   setAllCollapsed,
   statusOf,
 } from '../state/useReadState'
+import { can } from '../state/useDocument'
 import { cursorId, scrollToSection, visibleId } from '../state/useUi'
 
 const onlyUnread = ref(false)
 
 const sections = computed(() => docStructure.value?.sections ?? [])
-const progress = computed(() => progressOf(sections.value))
+const progress = computed(() =>
+  can('sectionMarks') ? progressOf(sections.value) : furthestProgress(sections.value),
+)
 
 const rows = computed(() => {
   const out: Array<{ section: Section; depth: number }> = []
@@ -38,7 +43,10 @@ function go(section: Section) {
 }
 
 function resume() {
-  const next = firstUnsettled(sections.value)
+  // 有标记：跳到第一个还没处理的；没标记：跳到读到过的最远处
+  const next = can('sectionMarks')
+    ? firstUnsettled(sections.value)
+    : furthestSection(sections.value)
   if (next) go(next)
 }
 
@@ -54,7 +62,9 @@ function toggleAll(collapse: boolean) {
       <div class="rail-progress">
         <span class="rail-progress-num">{{ progress.settled }}</span>
         <span class="meta">/ {{ progress.total }} 节</span>
-        <span v-if="progress.skipped" class="meta rail-skipped">跳过 {{ progress.skipped }}</span>
+        <span v-if="can('sectionMarks') && progress.skipped" class="meta rail-skipped">
+          跳过 {{ progress.skipped }}
+        </span>
       </div>
       <button v-if="progress.settled < progress.total" class="resume" @click="resume">
         继续上次 →
@@ -63,7 +73,9 @@ function toggleAll(collapse: boolean) {
     </div>
 
     <div class="rail-tools">
-      <button class="chip chip--mini" :data-active="onlyUnread" @click="onlyUnread = !onlyUnread">
+      <!-- 「只看未读」依赖手动标记，没有标记就没有「未读」这个概念 -->
+      <button v-if="can('sectionMarks')" class="chip chip--mini" :data-active="onlyUnread"
+        @click="onlyUnread = !onlyUnread">
         只看未读
       </button>
       <span class="rail-tools-spacer" />
@@ -82,7 +94,7 @@ function toggleAll(collapse: boolean) {
         :data-pseudo="row.section.isPseudo"
         @click="go(row.section)"
       >
-        <span class="rail-dot" :data-status="statusOf(row.section.id)" />
+        <span v-if="can('sectionMarks')" class="rail-dot" :data-status="statusOf(row.section.id)" />
         <span class="rail-title">{{ row.section.title }}</span>
         <span v-if="row.section.marks.stars" class="rail-stars">
           {{ '★'.repeat(row.section.marks.stars) }}
