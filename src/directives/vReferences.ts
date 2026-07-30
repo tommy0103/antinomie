@@ -1,4 +1,4 @@
-import type { Directive } from 'vue'
+import { watch, type Directive } from 'vue'
 import {
   cancelHide,
   crossrefs,
@@ -50,8 +50,19 @@ function refPattern(tokens: string[]): RegExp | null {
 }
 const SKIP_TAGS = new Set(['PRE', 'CODE', 'KBD', 'SAMP', 'SCRIPT', 'STYLE', 'TEXTAREA', 'A'])
 
-const processed = new WeakSet<Text>()
-const termProcessed = new WeakSet<Text>()
+/**
+ * Text nodes already walked.
+ *
+ * This makes re-entry cheap — the MutationObserver fires often and must not
+ * re-scan or double-wrap. But it is scoped to one decoration input set: every
+ * node is added on the first pass, so with a permanent set a second pass can
+ * never mark anything new, whatever the terms now are. That is why a verdict
+ * updated the settings panel and left the prose untouched.
+ *
+ * `resetDecoration` swaps it out when the inputs change.
+ */
+let processed = new WeakSet<Text>()
+let termProcessed = new WeakSet<Text>()
 
 function shouldSkip(node: Node): boolean {
   let el: Node | null = node.parentNode
@@ -87,6 +98,25 @@ function makeTerm(doc: Document, raw: string, term: string): HTMLElement {
   el.setAttribute('role', 'button')
   el.setAttribute('tabindex', '0')
   return el
+}
+
+/**
+ * Strip existing marks so a new input set starts from clean text.
+ *
+ * Necessary as well as tidy: the two judges do not agree on which words are
+ * terms, so re-running without this would leave the previous set's marks in
+ * place and add the new ones on top — pointing at words the current judge
+ * rejected. Unwrapping to text and normalising merges the fragments back so the
+ * next pass sees whole strings again.
+ */
+function undecorate(root: HTMLElement): void {
+  const marks = root.querySelectorAll<HTMLElement>('.xref, .xterm')
+  for (const mark of marks) {
+    const parent = mark.parentNode
+    if (!parent) continue
+    parent.replaceChild(root.ownerDocument.createTextNode(mark.textContent ?? ''), mark)
+  }
+  if (marks.length) root.normalize()
 }
 
 function decorate(root: HTMLElement): void {
@@ -244,6 +274,41 @@ const observers = new WeakMap<HTMLElement, MutationObserver>()
 const detachers = new WeakMap<HTMLElement, () => void>()
 const timers = new WeakMap<HTMLElement, number>()
 
+/**
+ * Live decorated roots.
+ *
+ * The directive re-decorates on mount, on re-render, and on DOM mutation — and
+ * none of those fire when the *decoration inputs* change while the DOM stays
+ * put. That is exactly what a verdict does: it can replace the term set without
+ * touching a single character of prose, so the settings panel updated and the
+ * marks in the text did not, until an unrelated scroll or collapse happened to
+ * trigger a re-render.
+ *
+ * It looked like it worked, because flipping the judge usually also flips a
+ * capability that a template reads, which re-renders and re-decorates by
+ * accident. On a document where the two judges agree about capabilities but
+ * differ about terms, the accident does not happen.
+ *
+ * A WeakMap cannot be enumerated, so live roots are tracked in a Set and
+ * removed on unmount.
+ */
+const roots = new Set<HTMLElement>()
+
+// Re-decorating in place beats binding a version into the template: that would
+// re-render every section, and markstream is the expensive part of this page
+watch([crossrefs, glossary], () => {
+  // Both guards, not one. The reference pass and the term pass keep separate
+  // sets, and resetting only the first left the term pass skipping every node
+  // it had ever seen — the marks that did appear afterwards were newly split
+  // fragments, which read as "mostly working" and is the worst kind of half fix.
+  processed = new WeakSet<Text>()
+  termProcessed = new WeakSet<Text>()
+  for (const el of roots) {
+    undecorate(el)
+    schedule(el)
+  }
+})
+
 function schedule(el: HTMLElement): void {
   const existing = timers.get(el)
   if (existing) window.clearTimeout(existing)
@@ -258,6 +323,7 @@ function schedule(el: HTMLElement): void {
 
 export const vReferences: Directive<HTMLElement> = {
   mounted(el) {
+    roots.add(el)
     decorate(el)
     detachers.set(el, attach(el))
     const observer = new MutationObserver(() => schedule(el))
@@ -268,6 +334,7 @@ export const vReferences: Directive<HTMLElement> = {
     schedule(el)
   },
   unmounted(el) {
+    roots.delete(el)
     observers.get(el)?.disconnect()
     observers.delete(el)
     detachers.get(el)?.()
