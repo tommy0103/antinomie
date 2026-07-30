@@ -90,7 +90,7 @@ input {
   display: grid;
   /* auto rather than a fixed height: focus mode drops the top bar entirely,
      and this row should then collapse to zero */
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   height: 100%;
   overflow: hidden;
 }
@@ -100,12 +100,16 @@ input {
  * it up by one track. Rows are assigned explicitly, so dropping the top bar in
  * focus mode does not push the body into the first row.
  */
-.app > .topbar {
+.app > .demobar {
   grid-row: 1;
 }
 
-.app > .app-body {
+.app > .topbar {
   grid-row: 2;
+}
+
+.app > .app-body {
+  grid-row: 3;
 }
 
 .app-body {

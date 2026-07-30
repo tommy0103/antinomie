@@ -11,6 +11,7 @@ import ReaderView from './components/ReaderView.vue'
 import SearchOverlay from './components/SearchOverlay.vue'
 import SettingsPopover from './components/SettingsPopover.vue'
 import ShortcutHelp from './components/ShortcutHelp.vue'
+import DemoBar from './components/DemoBar.vue'
 import TopBar from './components/TopBar.vue'
 import { isMarkdownFile } from './platform/fileAdapter'
 import { can, docStructure, facets, isLoading, loadError, openBuiltin, openFile } from './state/useDocument'
@@ -326,7 +327,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <!-- Focus mode drops the top bar: facet chips and tool buttons are all
          distraction there, and exit, position and progress are already carried
          by FocusView's own thin bar -->
-    <TopBar v-if="!focusMode" @open-file="pickFile" />
+    <!-- Demo scaffolding, kept visually outside the reader's own chrome -->
+    <DemoBar v-if="!focusMode" @open-file="pickFile" @explain="settingsOpen = true" />
+
+    <TopBar v-if="!focusMode" />
 
     <div
       class="app-body"

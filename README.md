@@ -13,6 +13,11 @@ Two samples ship with it. Switch between them and watch the chrome rearrange:
 facet chips appear and vanish, per-section marks appear and vanish, `§N` becomes
 clickable. That rearrangement is the whole argument. Or drop in your own `.md`.
 
+Those controls — the samples, the upload, the judge switch — live in a thin
+strip above the reader rather than in its top bar, because they argue *about*
+the reader instead of being part of it. It is a demo, so the scaffolding is
+allowed to look like scaffolding.
+
 Everything below is what came out of building it — including the half of the
 features that were removed again.
 
@@ -155,7 +160,7 @@ JUDGE_MODEL=claude-opus-5   # optional
 Without a key the switch still works: it reports the judge as unavailable and
 the rules keep deciding, which is also what a deployment with no key does.
 
-Two bundled samples, switchable from the top bar:
+Two bundled samples, switchable from the demo strip:
 
 | Sample | Shape | What it exercises |
 |---|---|---|
@@ -167,7 +172,7 @@ find out how the thing works. Both are in Chinese, which is not incidental: the
 CJK typography work (optical size calibration, kinsoku, CJK-Latin spacing) is
 calibrated against them, and the UI is Chinese to match.
 
-Drop a `.md` on the window, or use the top-bar button, to read your own. Reading
+Drop a `.md` on the window, or use the button in the demo strip, to read your own. Reading
 state is keyed by filename in localStorage.
 
 `http://127.0.0.1:5180/plain.html` is the **control page**: the same document

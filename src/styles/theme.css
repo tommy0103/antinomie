@@ -48,6 +48,8 @@
   --paper: hsl(var(--h-paper));
   --paper-raised: hsl(var(--h-raised));
   --paper-sunken: hsl(var(--h-sunken));
+  /* The demo strip is scaffolding, not document surface: it sits below the paper */
+  --demo-ground: hsl(var(--h-sunken));
 
   --ink: hsl(var(--h-ink));
   --ink-soft: hsl(var(--h-ink-soft));
