@@ -160,6 +160,11 @@ JUDGE_MODEL=claude-opus-5   # optional
 Without a key the switch still works: it reports the judge as unavailable and
 the rules keep deciding, which is also what a deployment with no key does.
 
+An investigation takes 14–25 seconds, so the deployed function needs a duration
+limit well above the default — `vercel.json` asks for 60s. The ceiling is
+plan-dependent, and a deployment that caps lower fails the same way as one with
+no key: the judge reports unavailable, the rules carry on.
+
 Two bundled samples, switchable from the demo strip:
 
 | Sample | Shape | What it exercises |
