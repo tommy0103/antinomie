@@ -19,7 +19,7 @@ function judgeApi(env: Record<string, string>): Plugin {
         if (env[k] && !process.env[k]) process.env[k] = env[k]
       }
       server.middlewares.use('/api/judge', async (req, res, next) => {
-        if (req.method !== 'POST') return next()
+        if (req.method !== 'POST' && req.method !== 'GET') return next()
         try {
           const mod = await server.ssrLoadModule('/api/judge.ts')
           await (mod as { default: (q: unknown, s: unknown) => Promise<void> }).default(req, res)

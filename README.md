@@ -5,9 +5,8 @@ should be, and it is deployable so the argument can be tried rather than read.
 
 The position: **a markdown reader should assemble itself around the document's
 shape.** A reference list and a design document want genuinely different readers,
-and one binary can be both. It ships in two modes: rules, which decide from
-structure alone and run offline with no key, and a judge, which delegates the
-one decision that was always semantic to a model. Rules are the default.
+and one binary can be both — decided from the document's structure alone, in
+milliseconds, offline.
 
 Two samples ship with it. Switch between them and watch the chrome rearrange:
 facet chips appear and vanish, per-section marks appear and vanish, `§N` becomes
@@ -85,7 +84,18 @@ Every detector is **plain string statistics**: millisecond-fast, deterministic,
 offline, no key. That is the whole product with the judge switched off, and it
 is what you get by default.
 
-## The judge
+## The judge — in the repo, not in the deployed demo
+
+Everything above is what the deployed demo is. This section is a second mode
+that ships in the source and is **off unless a key is configured**; without one
+the switch does not appear at all, which is the same subtraction the capability
+set performs on a document, applied to the demo's own scaffolding.
+
+It is held back rather than finished-and-hidden, and for a reason worth stating:
+on both bundled samples the judge and the rules reach *identical* verdicts. That
+is the good outcome for the judgment and a bad one for a demo — a visitor would
+wait twenty seconds to watch nothing change. Making it worth showing needs a
+bundled document where the rules are visibly wrong, and that is not written.
 
 The table above is decided by hand-written rules, and those rules kept failing
 the same way. "Many short sections" had to be conditioned on item density
@@ -107,7 +117,8 @@ makes that judgment instead — and only that judgment:
 | Resolves `§N`, detects dangling | ● | ● |
 | Finds Chinese defined terms | ○ | ● |
 | Works offline, with no key | ● | ○ |
-| Instant | ● | ○ (~9s) |
+| Instant | ● | ○ (14–25s) |
+| In the deployed demo | ● | ○ |
 
 **The deterministic layer is downstream of the agent, not upstream.** It is
 never consulted during the judgment. The agent gets the raw document plus
@@ -188,8 +199,10 @@ this layer actually changed.
 ## Deploying it
 
 Import the repo in Vercel; that is what makes pushes deploy, not a file in here.
-Set `ANTHROPIC_API_KEY` (and `ANTHROPIC_BASE_URL` for a gateway) in the project's
-environment, or the deployment runs as rules-only and the judge says so.
+Leave the environment empty and the deployment is rules-only, which is what the
+public demo runs. Adding `ANTHROPIC_API_KEY` (and `ANTHROPIC_BASE_URL` for a
+gateway) later makes the judge appear without a rebuild — the client asks the
+server whether it is configured rather than reading a build-time flag.
 
 `.github/workflows/check.yml` only builds and typechecks. It deliberately does
 not deploy: with the Vercel integration on, a CLI deploy job would ship the same

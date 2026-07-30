@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BUILTIN_SAMPLES } from '../platform/fileAdapter'
 import { activeBuiltin, openBuiltin } from '../state/useDocument'
+import { judgeAvailable } from '../state/useJudge'
 import JudgeSwitch from './JudgeSwitch.vue'
 
 /**
@@ -42,9 +43,10 @@ const emit = defineEmits<{ (e: 'open-file'): void; (e: 'explain'): void }>()
       </button>
     </div>
 
-    <span class="sep" />
-
-    <JudgeSwitch @explain="emit('explain')" />
+    <template v-if="judgeAvailable">
+      <span class="sep" />
+      <JudgeSwitch @explain="emit('explain')" />
+    </template>
 
     <!--
       One line, stated once. Switching samples shows that the reader rearranges
@@ -52,7 +54,9 @@ const emit = defineEmits<{ (e: 'open-file'): void; (e: 'explain'): void }>()
       something else decides. Neither is obvious from a chip, and a tooltip is
       not read by someone who does not already know there is something to read.
     -->
-    <p class="demobar-note">同一份文档，换个判定方式，界面会变</p>
+    <p class="demobar-note">
+      {{ judgeAvailable ? '同一份文档，换个判定方式，界面会变' : '两份样例，两种阅读器' }}
+    </p>
   </div>
 </template>
 

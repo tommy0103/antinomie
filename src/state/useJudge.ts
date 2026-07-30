@@ -16,6 +16,31 @@ import type { Verdict } from '../core/agent'
  * part) while making the judge worse at its job.
  */
 
+/**
+ * Whether this deployment has the judge wired up at all.
+ *
+ * Null until asked. A build with no key behind it renders no switch — the same
+ * subtraction the capability set performs on the document, applied to the demo's
+ * own scaffolding: a control that cannot work is worse than an absent one,
+ * because it invites a click that goes nowhere.
+ */
+const available = ref<boolean | null>(null)
+export const judgeAvailable = computed(() => available.value === true)
+
+export async function probeJudge(): Promise<void> {
+  try {
+    const res = await fetch('/api/judge', { method: 'GET' })
+    const body = (await res.json()) as { configured?: boolean }
+    available.value = body.configured === true
+  } catch {
+    available.value = false
+  }
+  // A returning reader may carry judge mode in localStorage from a deployment
+  // that had a key. Without this the mode survives with no switch to leave it
+  // by, and every document load spends a request learning that again.
+  if (!available.value && mode.value === 'judge') setJudgeMode('rules')
+}
+
 export type JudgeMode = 'rules' | 'judge'
 export type JudgeStatus = 'idle' | 'running' | 'done' | 'failed'
 

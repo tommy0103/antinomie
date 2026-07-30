@@ -230,6 +230,12 @@ export default async function handler(req: Req, res: Res): Promise<void> {
     res.end(JSON.stringify(body))
   }
 
+  // A deployment without a key should not show a switch that cannot work.
+  // Asking the server beats a build-time flag: the same bundle behaves correctly
+  // with or without a key, and adding one later needs no rebuild.
+  if (req.method === 'GET') {
+    return send(200, { configured: !!process.env.ANTHROPIC_API_KEY })
+  }
   if (req.method !== 'POST') return send(405, { ok: false, error: 'method' })
 
   let payload: { source?: unknown; name?: unknown }

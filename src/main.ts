@@ -3,7 +3,7 @@ import App from './App.vue'
 import { vAutospace } from './directives/vAutospace'
 import { vCodeCopy } from './directives/vCodeCopy'
 import { vReferences } from './directives/vReferences'
-import { restoreJudgeMode } from './state/useJudge'
+import { probeJudge, restoreJudgeMode } from './state/useJudge'
 import { MEASURE_CH, prefs } from './state/usePrefs'
 
 import 'markstream-vue/index.css'
@@ -38,6 +38,7 @@ function bindPrefsToRoot(): void {
 bindPrefsToRoot()
 // Before mount, so the first document load already knows whether to ask the judge
 restoreJudgeMode()
+void probeJudge()
 
 createApp(App)
   .directive('autospace', vAutospace)
