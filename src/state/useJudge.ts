@@ -1,0 +1,140 @@
+import { computed, ref, shallowRef } from 'vue'
+import { buildBrief, validateJudgment, type Judgment } from '../core/judge'
+import { buildCrossRefs } from '../core/crossrefs'
+import { detectFacets } from '../core/facets'
+import { extractItems } from '../core/items'
+import type { DocumentStructure } from '../core/types'
+
+/**
+ * Judge mode.
+ *
+ * Off by default, and off is the whole product: the deterministic layer renders
+ * instantly, offline, with no key. Turning this on is the demo's second half —
+ * the same document, the same interface, one flipped bit, and the chrome
+ * rearranges because a different thing decided what it should be.
+ *
+ * The switch is also the consent. A visitor's document is not sent anywhere
+ * until they flip it, and the label says what flipping it does. That is the
+ * actual privacy boundary — an earlier version tried to redact the brief down
+ * to headings instead, which leaked the outline anyway (the most identifying
+ * part) while making the judge worse at its job.
+ */
+
+export type JudgeMode = 'rules' | 'judge'
+export type JudgeStatus = 'idle' | 'running' | 'done' | 'failed'
+
+const MODE_KEY = 'antinomie:judge-mode:v1'
+const CACHE_PREFIX = 'antinomie:judgment:v1:'
+
+const mode = ref<JudgeMode>('rules')
+const status = ref<JudgeStatus>('idle')
+const error = ref<string | null>(null)
+const judgment = shallowRef<Judgment | null>(null)
+const elapsedMs = ref(0)
+
+export const judgeMode = computed(() => mode.value)
+export const judgeStatus = computed(() => status.value)
+export const judgeError = computed(() => error.value)
+export const judgeElapsed = computed(() => elapsedMs.value)
+
+/** The verdict in force, or null when the rules are deciding */
+export const activeJudgment = computed(() => (mode.value === 'judge' ? judgment.value : null))
+
+function cacheKey(docId: string): string {
+  return CACHE_PREFIX + docId
+}
+
+/**
+ * Cached per document, because a verdict on unchanged bytes is unchanged, and
+ * paying nine seconds again to learn that is a bad trade for the reader.
+ */
+function readCache(docId: string): Judgment | null {
+  try {
+    const raw = localStorage.getItem(cacheKey(docId))
+    return raw ? (JSON.parse(raw) as Judgment) : null
+  } catch {
+    return null
+  }
+}
+
+function writeCache(docId: string, value: Judgment): void {
+  try {
+    localStorage.setItem(cacheKey(docId), JSON.stringify(value))
+  } catch {
+    // Quota or private mode: losing the cache costs latency, not correctness
+  }
+}
+
+export function clearJudgment(): void {
+  judgment.value = null
+  status.value = 'idle'
+  error.value = null
+  elapsedMs.value = 0
+}
+
+export async function requestJudgment(
+  docId: string,
+  structure: DocumentStructure,
+): Promise<void> {
+  const cached = readCache(docId)
+  if (cached) {
+    judgment.value = cached
+    status.value = 'done'
+    return
+  }
+
+  status.value = 'running'
+  error.value = null
+  const started = Date.now()
+
+  const brief = buildBrief({
+    structure,
+    facets: detectFacets(structure),
+    items: extractItems(structure),
+    crossrefs: buildCrossRefs(structure),
+  })
+
+  try {
+    const res = await fetch('/api/judge', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(brief),
+    })
+    const payload = (await res.json()) as { ok: boolean; raw?: unknown; error?: string }
+    if (!payload.ok) throw new Error(payload.error ?? 'unknown')
+
+    const verdict = validateJudgment(payload.raw, brief)
+    if (!verdict) throw new Error('invalid-verdict')
+
+    judgment.value = verdict
+    writeCache(docId, verdict)
+    status.value = 'done'
+  } catch (e) {
+    // Failure is not fatal: the rules keep deciding, exactly as they do with the
+    // switch off. The reader is told, because a silent downgrade would make the
+    // switch look broken rather than unavailable.
+    judgment.value = null
+    error.value = e instanceof Error ? e.message : String(e)
+    status.value = 'failed'
+  } finally {
+    elapsedMs.value = Date.now() - started
+  }
+}
+
+export function setJudgeMode(next: JudgeMode): void {
+  mode.value = next
+  try {
+    localStorage.setItem(MODE_KEY, next)
+  } catch {
+    // Preference only
+  }
+}
+
+export function restoreJudgeMode(): void {
+  try {
+    const stored = localStorage.getItem(MODE_KEY)
+    if (stored === 'judge' || stored === 'rules') mode.value = stored
+  } catch {
+    // Default stays 'rules', which is the safe direction
+  }
+}

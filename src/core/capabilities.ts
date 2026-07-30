@@ -33,6 +33,23 @@ export type CapabilityId =
   | 'crossrefs'
   | 'glossary'
 
+/**
+ * The closed set, as a value.
+ *
+ * The judge picks from this list rather than naming capabilities freely, which
+ * is what keeps a semantic verdict from being able to invent a feature that
+ * does not exist. It is also what lets a partial verdict be rejected outright.
+ */
+export const CAPABILITY_IDS = [
+  'fold',
+  'progress',
+  'sectionMarks',
+  'checklist',
+  'facets',
+  'glossary',
+  'crossrefs',
+] as const satisfies readonly CapabilityId[]
+
 export interface CapabilityContext {
   structure: DocumentStructure
   shape: DocumentShape

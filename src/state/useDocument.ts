@@ -1,8 +1,14 @@
 import { computed, ref, shallowRef } from 'vue'
-import { decideCapabilities, isOn, type CapabilityId } from '../core/capabilities'
+import {
+  CAPABILITIES,
+  decideCapabilities,
+  isOn,
+  type CapabilityId,
+  type CapabilityVerdict,
+} from '../core/capabilities'
 import { buildCrossRefs } from '../core/crossrefs'
 import { detectFacets } from '../core/facets'
-import { buildGlossary } from '../core/glossary'
+import { buildGlossary, resolveTerms } from '../core/glossary'
 import { documentId } from '../core/ids'
 import { extractItems, groupItems } from '../core/items'
 import { extractLinks } from '../core/links'
@@ -10,6 +16,7 @@ import { detectShape, type DocumentShape } from '../core/shape'
 import { parseStructure } from '../core/structure'
 import type { DocumentStructure } from '../core/types'
 import { fileAdapter, type LoadedDocument } from '../platform/fileAdapter'
+import { activeJudgment, clearJudgment, judgeMode, requestJudgment } from './useJudge'
 import { switchDocument, type ResolvedFold } from './useReadState'
 import { prefs } from './usePrefs'
 
@@ -42,10 +49,23 @@ export const links = computed(() => (structure.value ? extractLinks(structure.va
  * is not merely useless — an "item checklist" hanging off a design document
  * implies those list items are tasks.
  */
-export const capabilities = computed(() => {
+export const capabilities = computed<CapabilityVerdict[]>(() => {
   const parsed = structure.value
   const detected = shape.value
   if (!parsed || !detected) return []
+
+  // A verdict, when there is one, replaces the rules wholesale rather than
+  // merging with them. Mixing the two would leave the settings panel unable to
+  // say which decided what — and that panel is the only thing standing between
+  // "the feature vanished for a reason" and "the feature is broken".
+  const verdict = activeJudgment.value
+  if (verdict) {
+    return CAPABILITIES.map((c) => {
+      const judged = verdict.capabilities.find((v) => v.id === c.id)
+      return { id: c.id, label: c.label, on: judged?.on ?? false, reason: judged?.reason ?? '' }
+    })
+  }
+
   return decideCapabilities({
     structure: parsed,
     shape: detected,
@@ -55,6 +75,30 @@ export const capabilities = computed(() => {
     glossary: buildGlossary(parsed),
   })
 })
+
+/**
+ * The glossary in force.
+ *
+ * Both paths return the same shape — a term bound to the Section that defines
+ * it — so hover preview, inline expansion and the return stack never learn
+ * which one produced it. The judge's terms are verified against the document
+ * first (`resolveTerms`), so this cannot contain a word the document lacks.
+ */
+export const glossary = computed(() => {
+  const parsed = structure.value
+  if (!parsed) return []
+  const verdict = activeJudgment.value
+  return verdict ? resolveTerms(parsed, verdict.terms) : buildGlossary(parsed)
+})
+
+/** What decided the current capability set — shown in the settings panel */
+export const verdictSource = computed<'rules' | 'judge'>(() =>
+  activeJudgment.value ? 'judge' : 'rules',
+)
+
+/** The judge's free-form shape label, when it is the one deciding */
+export const judgedKind = computed(() => activeJudgment.value?.kind ?? null)
+export const judgedKindReason = computed(() => activeJudgment.value?.kindReason ?? null)
 
 export function can(id: CapabilityId): boolean {
   return isOn(capabilities.value, id)
@@ -80,11 +124,17 @@ function adopt(next: LoadedDocument): void {
 
   const fold: ResolvedFold = prefs.foldMode === 'auto' ? detected.foldMode : prefs.foldMode
 
+  const id = documentId(next.name, next.raw)
+
   loaded.value = next
   structure.value = parsed
   shape.value = detected
-  switchDocument(documentId(next.name, next.raw), parsed.sections, parsed.flat, fold)
+  switchDocument(id, parsed.sections, parsed.flat, fold)
   error.value = null
+
+  // A verdict belongs to a document, not to the session
+  clearJudgment()
+  if (judgeMode.value === 'judge') void requestJudgment(id, parsed)
 }
 
 /** Which bundled sample is currently shown; null once a user file is loaded */

@@ -5,7 +5,9 @@ should be, and it is deployable so the argument can be tried rather than read.
 
 The position: **a markdown reader should assemble itself around the document's
 shape.** A reference list and a design document want genuinely different readers,
-and one binary can be both — deciding from structure alone, with no model calls.
+and one binary can be both. It ships in two modes: rules, which decide from
+structure alone and run offline with no key, and a judge, which delegates the
+one decision that was always semantic to a model. Rules are the default.
 
 Two samples ship with it. Switch between them and watch the chrome rearrange:
 facet chips appear and vanish, per-section marks appear and vanish, `§N` becomes
@@ -74,8 +76,50 @@ reasons are laid out in the settings panel.
 | **Cross-references** | ○ | ● | Hover preview / inline expansion / return stack / dangling detection |
 | **Glossary** | ○ | ● | Words the document defines and reuses, pointing back to the definition |
 
-Every detector is **plain string statistics**, no model calls: millisecond-fast,
-deterministic, offline.
+Every detector is **plain string statistics**: millisecond-fast, deterministic,
+offline, no key. That is the whole product with the judge switched off, and it
+is what you get by default.
+
+## The judge
+
+The table above is decided by hand-written rules, and those rules kept failing
+the same way. "Many short sections" had to be conditioned on item density
+because a short design doc is also many short sections. `§N` had to grow a
+letter-prefix rule because the next document numbered its gaps `G1`–`G8`. And
+term detection never generalised past Latin at all — a candidate has to be
+delimited before it can be counted, and only Latin has free word boundaries, so
+on a document whose vocabulary is Chinese the glossary silently did nothing
+while the settings panel asserted the document had no defined terms.
+
+Each patch was a rule approximating a judgment that was always semantic. So
+there is a second mode, off by default, in which a model makes that judgment
+instead — and only that judgment:
+
+| | Rules | Judge |
+|---|---|---|
+| Decides the capability set | ● | ● |
+| Cuts sections, fence-aware | ● | ● |
+| Resolves `§N`, detects dangling | ● | ● |
+| Finds Chinese defined terms | ○ | ● |
+| Works offline, with no key | ● | ○ |
+| Instant | ● | ○ (~9s) |
+
+Two things keep this from being "ask a model to read the document". The
+capability set is a closed enum, so a wrong verdict is a wrong choice among
+real options. And terms are **verified, not trusted**: the judge names a word
+and the section it claims defines it, then that heading has to actually contain
+the word and the word has to recur in the prose, or the claim is dropped. Hover
+preview, inline expansion and the return stack all still resolve through the
+deterministic layer and cannot be corrupted by the model.
+
+The switch is also the consent gate. A bundled sample is public; your own
+document is not, and it is not sent anywhere until you turn the judge on.
+
+An earlier version tried to have it both ways by sending only headings and
+counts. That is not a privacy boundary — an outline is most of what a document
+gives away — and it cost real accuracy: with headings alone the judge could see
+`itemCount: 66` but not that the 66 items were book titles, and switched off the
+checklist on the one document this project started from.
 
 ## Running it
 
@@ -84,6 +128,19 @@ pnpm install
 pnpm dev      # http://127.0.0.1:5180
 pnpm build    # static output in dist/, deployable anywhere
 ```
+
+That is everything for rules mode — no key, no network. To enable the judge,
+put a key in `.env.local` (gitignored); `vite dev` mounts the same handler that
+runs as a Vercel function in production, so there is no dev-only mock to drift.
+
+```
+ANTHROPIC_API_KEY=...
+ANTHROPIC_BASE_URL=...      # optional, for a gateway
+JUDGE_MODEL=claude-opus-5   # optional
+```
+
+Without a key the switch still works: it reports the judge as unavailable and
+the rules keep deciding, which is also what a deployment with no key does.
 
 Two bundled samples, switchable from the top bar:
 
@@ -123,6 +180,7 @@ src/
     facets.ts      repeated-schema detection
     shape.ts       document shape (reference / prose)
     capabilities.ts which capabilities this scenario justifies
+    judge.ts       the brief, the verdict schema, and verdict validation
     crossrefs.ts   §N reference graph + dangling detection
     glossary.ts    defined terms and their definition sites
     items.ts       checkable item extraction
@@ -132,6 +190,7 @@ src/
     ids.ts         stable ids
   state/         document / reading state / preferences
   platform/      file loading abstraction (room for a desktop shell later)
+api/judge.ts     serverless function: the only place the API key exists
   components/    views
   styles/        typography foundation + theme + markstream token mapping
   directives/    CJK-Latin spacing, reference decoration, code copy
@@ -203,7 +262,10 @@ not so it can be used daily. A browser cannot see a file's real path, so there i
 no reload-on-change, no file association, and links between documents do not
 open. Using it on real work would want a desktop shell, and that has not been built.
 
-No editing. No model calls. No multi-document library.
+No editing. No multi-document library. The judge decides which capabilities
+apply and which terms are real; it does not write, summarise, or answer
+questions, and there is no chat box — a reader you have to interrogate asks for
+a habit, and the habit-forming features are the ones that did not survive.
 
 Only two shapes are handled — reference and prose. Procedural documents
 (tutorials, runbooks) and specifications (RFCs) each want a different primary

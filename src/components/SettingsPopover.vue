@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { describeKind } from '../core/shape'
-import { can, capabilities, docStructure, documentShape } from '../state/useDocument'
+import {
+  can,
+  capabilities,
+  docStructure,
+  documentShape,
+  judgedKind,
+  judgedKindReason,
+  verdictSource,
+} from '../state/useDocument'
+import { judgeError, judgeStatus } from '../state/useJudge'
 import { resetDocument } from '../state/useReadState'
 import { prefs, type FoldMode, type Measure, type ThemeMode } from '../state/usePrefs'
 import { settingsOpen } from '../state/useUi'
@@ -76,7 +85,10 @@ function reset() {
           visible reason is among the most confusing things software does; naming
           what it decided and why also tells the user how to override it.
         -->
-        <p v-if="prefs.foldMode === 'auto' && documentShape" class="note meta">
+        <p v-if="prefs.foldMode === 'auto' && verdictSource === 'judge' && judgedKind" class="note meta">
+          本文档判为<strong>{{ judgedKind }}</strong>。{{ judgedKindReason }}
+        </p>
+        <p v-else-if="prefs.foldMode === 'auto' && documentShape" class="note meta">
           本文档判为<strong>{{ describeKind(documentShape.kind) }}</strong>，
           因此{{ documentShape.foldMode === 'all' ? '全部折叠' : '全部展开' }}。
           依据：{{ documentShape.reasons.join('；') }}
@@ -92,7 +104,21 @@ function reset() {
         off and why keeps it from looking like a bug.
       -->
       <section class="row row--stack">
-        <span class="row-label">本文档启用的能力</span>
+        <div class="caps-head">
+          <span class="row-label">本文档启用的能力</span>
+          <!--
+            Which judge decided is not a detail. The rules and the model
+            disagree on real documents — on the reference sample they differ on
+            item checking — so a reader comparing the two needs to know which
+            one is talking, or the panel reads as self-contradictory.
+          -->
+          <span class="source" :data-source="verdictSource">
+            {{ verdictSource === 'judge' ? '判官判定' : '规则判定' }}
+          </span>
+        </div>
+        <p v-if="judgeStatus === 'failed'" class="note meta">
+          判官调用失败（{{ judgeError }}），下面是规则判定的结果。
+        </p>
         <ul class="caps">
           <li v-for="c in capabilities" :key="c.id" :data-on="c.on">
             <span class="cap-name">{{ c.label }}</span>
@@ -221,6 +247,27 @@ hr {
 
 .note {
   margin: 7px 0 0;
+}
+
+.caps-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.source {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  color: var(--ink-faint);
+}
+
+.source[data-source='judge'] {
+  border-color: var(--accent-soft);
+  background: var(--accent-wash);
+  color: var(--accent);
 }
 
 .caps {

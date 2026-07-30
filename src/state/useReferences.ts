@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { buildCrossRefs, type CrossRef } from '../core/crossrefs'
-import { buildGlossary, glossaryIndex } from '../core/glossary'
+import { glossaryIndex } from '../core/glossary'
 import type { Section } from '../core/types'
 import { docStructure } from './useDocument'
 import { revealSection } from './useReadState'
@@ -30,11 +30,17 @@ export const crossrefs = computed(() =>
   docStructure.value ? buildCrossRefs(docStructure.value) : null,
 )
 
-export const glossary = computed(() =>
-  docStructure.value ? buildGlossary(docStructure.value) : [],
-)
+/**
+ * Re-exported rather than recomputed. There was a second `buildGlossary` call
+ * here, which was harmless while one rule produced the terms and became a bug
+ * the moment a second source existed: the settings panel would list the judge's
+ * terms while the prose underlined the rules'. One derivation, one answer —
+ * the same discipline the core/UI split already follows for cross-references.
+ */
+export { glossary } from './useDocument'
+import { glossary as documentGlossary } from './useDocument'
 
-export const glossaryByTerm = computed(() => glossaryIndex(glossary.value))
+export const glossaryByTerm = computed(() => glossaryIndex(documentGlossary.value))
 
 export interface PreviewState {
   section: Section

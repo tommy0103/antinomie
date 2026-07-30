@@ -4,6 +4,7 @@ import { can, docStructure, document as loadedDoc, facets } from '../state/useDo
 import { furthestProgress, progressOf } from '../state/useReadState'
 import { prefs } from '../state/usePrefs'
 import { activeFacet, cursorId, focusMode, helpOpen, searchOpen, settingsOpen, topSectionOf } from '../state/useUi'
+import JudgeSwitch from './JudgeSwitch.vue'
 import SampleSwitcher from './SampleSwitcher.vue'
 
 const emit = defineEmits<{ (e: 'open-file'): void; (e: 'reset'): void }>()
@@ -40,6 +41,8 @@ function enterFocus() {
       </button>
 
       <SampleSwitcher @open-file="emit('open-file')" />
+      <span class="topbar-sep" />
+      <JudgeSwitch @explain="settingsOpen = true" />
     </div>
 
     <div class="topbar-center">
@@ -141,6 +144,14 @@ function enterFocus() {
   gap: 6px;
   flex: none;
   min-width: 0;
+}
+
+.topbar-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--rule);
+  margin: 0 4px;
+  flex: none;
 }
 
 .doc-name {

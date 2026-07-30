@@ -5,3 +5,6 @@ dist
 
 # Lody 会话附件：可能包含私人/保密文档，不要提交
 .lody/
+
+# Local test scratch, not part of the demo
+.scratch/

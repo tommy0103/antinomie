@@ -64,8 +64,14 @@ const STOPWORDS = new Set([
 
 const IDENTIFIER_RE = /[A-Za-z][A-Za-z0-9_]{2,}/g
 
-/** Leading label on a heading: `5.5 ` / `12. ` / `b. ` / CJK numerals */
-const LABEL_RE = /^\s*(?:\d+(?:\.\d+)*|[a-zA-Z]|[一二三四五六七八九十]+)\s*[.、．)）]?\s+/
+/**
+ * Leading label on a heading: `5.5 ` / `12. ` / `b. ` / `一、`
+ *
+ * The label may be followed by punctuation, whitespace, or both — Chinese
+ * numbering usually writes `一、标题` with no space, so requiring whitespace
+ * left the numeral attached and `一` became a term candidate 80 times over.
+ */
+const LABEL_RE = /^\s*(?:\d+(?:\.\d+)*|[a-zA-Z]|[一二三四五六七八九十]+)(?:\s*[.、．)）]\s*|\s+)/
 
 /**
  * A definitional heading: the term leads, followed by a separator or nothing.
@@ -106,6 +112,81 @@ function countWord(haystack: string, word: string): number {
   // No adjacent identifier characters, so `step` does not match `stepping`
   const re = new RegExp(`(?<![A-Za-z0-9_])${word}(?![A-Za-z0-9_])`, 'gi')
   return (haystack.match(re) ?? []).length
+}
+
+/**
+ * Resolve terms the judge named, by checking them against the document.
+ *
+ * The judge is the only layer here allowed to be semantic, and this is what
+ * keeps that from meaning "trusted". It names a word and the section it thinks
+ * defines it; every claim is then verified against the source:
+ *
+ *   1. the naming section exists, and its heading actually contains the word
+ *   2. the word occurs in prose at least MIN_OCCURRENCES times beyond that heading
+ *
+ * A claim that fails either check is dropped, not repaired. So a hallucinated
+ * term cannot reach the UI — not because the judge was handed a multiple-choice
+ * list, but because the claim is checkable. That distinction is the whole point:
+ * pre-enumerating candidates would have meant segmenting Chinese with another
+ * heuristic, which is the thing that failed in the first place. Here the judge
+ * reads the heading tree and says `取值表`; we only have to confirm it is real.
+ *
+ * The resolved shape is identical to the rules path, so hover preview, inline
+ * expansion and the return stack are unchanged and cannot tell the two apart.
+ */
+export interface TermClaim {
+  term: string
+  /** Index into structure.flat — the section the judge says defines it */
+  section: number
+}
+
+/** Longer than this and the judge has named a phrase, not a term */
+const MAX_TERM_LENGTH = 12
+
+/** Chinese has no word boundaries, so plain substring counting is all there is */
+function countSubstring(haystack: string, needle: string): number {
+  if (!needle) return 0
+  let n = 0
+  let at = haystack.indexOf(needle)
+  while (at !== -1) {
+    n++
+    at = haystack.indexOf(needle, at + needle.length)
+  }
+  return n
+}
+
+const HAS_LATIN_RE = /[A-Za-z]/
+
+export function resolveTerms(
+  structure: DocumentStructure,
+  claims: TermClaim[],
+): GlossaryTerm[] {
+  const prose = proseOf(structure)
+  const out = new Map<string, GlossaryTerm>()
+
+  for (const claim of claims) {
+    const term = typeof claim?.term === 'string' ? claim.term.trim() : ''
+    if (!term || term.length > MAX_TERM_LENGTH) continue
+
+    const key = term.toLowerCase()
+    if (out.has(key)) continue
+
+    const section = structure.flat[claim.section]
+    if (!section) continue
+    // The heading must really contain the term; otherwise the definition site
+    // is asserted rather than shown, and the jump would land nowhere useful
+    if (!section.title.toLowerCase().includes(key)) continue
+
+    // Latin gets word boundaries for free; CJK has to use substring counting
+    const count = HAS_LATIN_RE.test(term)
+      ? countWord(prose, term) - countWord(section.title, term)
+      : countSubstring(prose, term) - countSubstring(section.title, term)
+    if (count < MIN_OCCURRENCES) continue
+
+    out.set(key, { term, section, count })
+  }
+
+  return [...out.values()].sort((a, b) => b.count - a.count)
 }
 
 export function buildGlossary(structure: DocumentStructure): GlossaryTerm[] {
