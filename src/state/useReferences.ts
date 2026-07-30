@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { buildCrossRefs, type CrossRef } from '../core/crossrefs'
 import { glossaryIndex } from '../core/glossary'
 import type { Section } from '../core/types'
-import { docStructure } from './useDocument'
+import { can, docStructure, refNotation } from './useDocument'
 import { revealSection } from './useReadState'
 import { cursorId, focusMode, scrollToSection, visibleId } from './useUi'
 
@@ -26,9 +26,14 @@ import { cursorId, focusMode, scrollToSection, visibleId } from './useUi'
  * the cost of your position. Hence **preview in place** comes first.
  */
 
-export const crossrefs = computed(() =>
-  docStructure.value ? buildCrossRefs(docStructure.value) : null,
-)
+// Gated for the same reason as facets: without this the §N decoration appeared
+// regardless of the verdict, so turning the capability off changed the panel and
+// nothing else
+export const crossrefs = computed(() => {
+  const parsed = docStructure.value
+  if (!parsed || !can('crossrefs')) return null
+  return buildCrossRefs(parsed, refNotation.value)
+})
 
 /**
  * Re-exported rather than recomputed. There was a second `buildGlossary` call

@@ -8,7 +8,8 @@ import {
 } from '../core/capabilities'
 import { buildCrossRefs } from '../core/crossrefs'
 import { detectFacets } from '../core/facets'
-import { buildGlossary, resolveTerms } from '../core/glossary'
+import { buildGlossary } from '../core/glossary'
+import { locateFacets, locateTerms, notationPattern } from '../core/locate'
 import { documentId } from '../core/ids'
 import { extractItems, groupItems } from '../core/items'
 import { extractLinks } from '../core/links'
@@ -17,7 +18,7 @@ import { parseStructure } from '../core/structure'
 import type { DocumentStructure } from '../core/types'
 import { fileAdapter, type LoadedDocument } from '../platform/fileAdapter'
 import { activeJudgment, clearJudgment, judgeMode, requestJudgment } from './useJudge'
-import { switchDocument, type ResolvedFold } from './useReadState'
+import { hasInteracted, setAllCollapsed, switchDocument, type ResolvedFold } from './useReadState'
 import { prefs } from './usePrefs'
 
 /**
@@ -36,7 +37,34 @@ const error = ref<string | null>(null)
 
 export const docId = computed(() => (loaded.value ? documentId(loaded.value.name, loaded.value.raw) : ''))
 
-export const facets = computed(() => (structure.value ? detectFacets(structure.value) : []))
+/**
+ * Raw detector output, before the capability verdict is applied.
+ *
+ * The gated version below is what the UI reads. The two have to be separate
+ * because `decideCapabilities` consumes the raw values — gating in one computed
+ * would make the capability set depend on itself.
+ */
+const detectedFacets = computed(() => (structure.value ? detectFacets(structure.value) : []))
+
+/**
+ * Facets, gated by the verdict.
+ *
+ * These capability checks were missing, which made the settings panel a liar:
+ * it listed seven capabilities under "enabled for this document" while five of
+ * them controlled nothing at all — the chips were driven by whether the detector
+ * happened to find something, not by whether the capability was on. A verdict
+ * that changes nothing on screen is decoration, and it made the judge look far
+ * more consequential than it was.
+ */
+export const facets = computed(() => {
+  if (!can('facets')) return []
+  const verdict = activeJudgment.value
+  const parsed = structure.value
+  // In agent mode the field names come from something that read the document,
+  // so a schema that is not whole-line bold is no longer invisible
+  if (verdict && parsed) return locateFacets(parsed, verdict.facetFields)
+  return detectedFacets.value
+})
 export const items = computed(() => (structure.value ? extractItems(structure.value) : []))
 export const itemGroups = computed(() => groupItems(items.value))
 export const links = computed(() => (structure.value ? extractLinks(structure.value) : []))
@@ -69,8 +97,8 @@ export const capabilities = computed<CapabilityVerdict[]>(() => {
   return decideCapabilities({
     structure: parsed,
     shape: detected,
-    facets: detectFacets(parsed),
-    items: extractItems(parsed),
+    facets: detectedFacets.value,
+    items: items.value,
     crossrefs: buildCrossRefs(parsed),
     glossary: buildGlossary(parsed),
   })
@@ -86,9 +114,21 @@ export const capabilities = computed<CapabilityVerdict[]>(() => {
  */
 export const glossary = computed(() => {
   const parsed = structure.value
-  if (!parsed) return []
+  if (!parsed || !can('glossary')) return []
   const verdict = activeJudgment.value
-  return verdict ? resolveTerms(parsed, verdict.terms) : buildGlossary(parsed)
+  return verdict ? locateTerms(parsed, verdict.terms) : buildGlossary(parsed)
+})
+
+/**
+ * The reference notation in force.
+ *
+ * Null under the rules, where `buildCrossRefs` falls back to its own `§N` regex
+ * plus the letter-prefix hack. Under the agent it is whatever the document
+ * actually uses, which is how a `G1`–`G8` scheme stops needing a special case.
+ */
+export const refNotation = computed(() => {
+  const verdict = activeJudgment.value
+  return verdict ? notationPattern(verdict.crossrefNotation?.examples ?? []) : null
 })
 
 /** What decided the current capability set — shown in the settings panel */
@@ -134,7 +174,26 @@ function adopt(next: LoadedDocument): void {
 
   // A verdict belongs to a document, not to the session
   clearJudgment()
-  if (judgeMode.value === 'judge') void requestJudgment(id, parsed)
+  if (judgeMode.value === 'judge') {
+    void requestJudgment(id, next.raw, next.name).then(() => applyJudgedFold(parsed))
+  }
+}
+
+/**
+ * Apply the verdict's fold, but only into an untouched document.
+ *
+ * The fold is decided at open time and the verdict lands seconds later, so
+ * without this a document could sit collapsed while the panel said folding
+ * would break its argument. Re-folding under someone who has started reading is
+ * the worse failure though — the same reason pacing was removed. So this only
+ * fires while nothing has been touched, which in practice means the verdict
+ * arrived before the reader did.
+ */
+function applyJudgedFold(parsed: DocumentStructure): void {
+  const verdict = activeJudgment.value
+  if (!verdict || prefs.foldMode !== 'auto' || hasInteracted()) return
+  const wantCollapsed = verdict.fold === 'all'
+  setAllCollapsed(parsed.flat, parsed.sections, wantCollapsed)
 }
 
 /** Which bundled sample is currently shown; null once a user file is loaded */

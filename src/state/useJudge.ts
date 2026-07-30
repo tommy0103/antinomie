@@ -1,9 +1,5 @@
 import { computed, ref, shallowRef } from 'vue'
-import { buildBrief, validateJudgment, type Judgment } from '../core/judge'
-import { buildCrossRefs } from '../core/crossrefs'
-import { detectFacets } from '../core/facets'
-import { extractItems } from '../core/items'
-import type { DocumentStructure } from '../core/types'
+import type { Verdict } from '../core/agent'
 
 /**
  * Judge mode.
@@ -29,13 +25,16 @@ const CACHE_PREFIX = 'antinomie:judgment:v1:'
 const mode = ref<JudgeMode>('rules')
 const status = ref<JudgeStatus>('idle')
 const error = ref<string | null>(null)
-const judgment = shallowRef<Judgment | null>(null)
+const judgment = shallowRef<Verdict | null>(null)
 const elapsedMs = ref(0)
+const turns = ref(0)
 
 export const judgeMode = computed(() => mode.value)
 export const judgeStatus = computed(() => status.value)
 export const judgeError = computed(() => error.value)
 export const judgeElapsed = computed(() => elapsedMs.value)
+/** How many turns the investigation took — shown so the loop is not a black box */
+export const judgeTurns = computed(() => turns.value)
 
 /** The verdict in force, or null when the rules are deciding */
 export const activeJudgment = computed(() => (mode.value === 'judge' ? judgment.value : null))
@@ -48,16 +47,16 @@ function cacheKey(docId: string): string {
  * Cached per document, because a verdict on unchanged bytes is unchanged, and
  * paying nine seconds again to learn that is a bad trade for the reader.
  */
-function readCache(docId: string): Judgment | null {
+function readCache(docId: string): Verdict | null {
   try {
     const raw = localStorage.getItem(cacheKey(docId))
-    return raw ? (JSON.parse(raw) as Judgment) : null
+    return raw ? (JSON.parse(raw) as Verdict) : null
   } catch {
     return null
   }
 }
 
-function writeCache(docId: string, value: Judgment): void {
+function writeCache(docId: string, value: Verdict): void {
   try {
     localStorage.setItem(cacheKey(docId), JSON.stringify(value))
   } catch {
@@ -70,11 +69,13 @@ export function clearJudgment(): void {
   status.value = 'idle'
   error.value = null
   elapsedMs.value = 0
+  turns.value = 0
 }
 
 export async function requestJudgment(
   docId: string,
-  structure: DocumentStructure,
+  source: string,
+  name: string,
 ): Promise<void> {
   const cached = readCache(docId)
   if (cached) {
@@ -87,27 +88,23 @@ export async function requestJudgment(
   error.value = null
   const started = Date.now()
 
-  const brief = buildBrief({
-    structure,
-    facets: detectFacets(structure),
-    items: extractItems(structure),
-    crossrefs: buildCrossRefs(structure),
-  })
-
   try {
     const res = await fetch('/api/judge', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(brief),
+      body: JSON.stringify({ source, name }),
     })
-    const payload = (await res.json()) as { ok: boolean; raw?: unknown; error?: string }
-    if (!payload.ok) throw new Error(payload.error ?? 'unknown')
+    const payload = (await res.json()) as {
+      ok: boolean
+      verdict?: Verdict
+      error?: string
+      turns?: number
+    }
+    if (!payload.ok || !payload.verdict) throw new Error(payload.error ?? 'unknown')
 
-    const verdict = validateJudgment(payload.raw, brief)
-    if (!verdict) throw new Error('invalid-verdict')
-
-    judgment.value = verdict
-    writeCache(docId, verdict)
+    judgment.value = payload.verdict
+    turns.value = payload.turns ?? 0
+    writeCache(docId, payload.verdict)
     status.value = 'done'
   } catch (e) {
     // Failure is not fatal: the rules keep deciding, exactly as they do with the

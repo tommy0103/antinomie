@@ -71,6 +71,19 @@ function defaultCollapsed(isTopLevel: boolean): boolean {
  * the save does not know about, so that regenerating a document with extra
  * sections does not invalidate the reading state wholesale.
  */
+/**
+ * Whether the reader has done anything in this document yet.
+ *
+ * Used to decide if a late verdict may still change the fold. Re-folding a
+ * document someone has started reading throws away their position for a
+ * cosmetic gain — the same trade that killed paragraph pacing.
+ */
+let interacted = false
+
+export function hasInteracted(): boolean {
+  return interacted
+}
+
 export function switchDocument(
   docId: string,
   sections: Section[],
@@ -79,6 +92,7 @@ export function switchDocument(
 ): void {
   currentDocId.value = docId
   activeFold = foldMode
+  interacted = false
 
   let restored = emptyState()
   try {
@@ -114,6 +128,8 @@ export function switchDocument(
  * should not roll it back.
  */
 export function notePosition(sections: Section[], visibleSectionId: string | null, scrollTop: number): void {
+  // A few pixels is layout settling; past that the reader is reading
+  if (scrollTop > 40) interacted = true
   state.lastScrollTop = scrollTop
   if (!visibleSectionId) return
   const at = sections.findIndex((s) => s.id === visibleSectionId)
@@ -134,6 +150,7 @@ export function statusOf(id: string): ReadStatus {
 }
 
 export function setStatus(id: string, status: ReadStatus): void {
+  interacted = true
   if (status === 'unread') delete state.status[id]
   else state.status[id] = status
 
@@ -157,6 +174,7 @@ export function setCollapsed(id: string, value: boolean): void {
 }
 
 export function toggleCollapse(id: string): boolean {
+  interacted = true
   const next = !isCollapsed(id)
   state.collapsed[id] = next
   return next
@@ -186,6 +204,7 @@ export function isChecked(itemId: string): boolean {
 }
 
 export function toggleChecked(itemId: string): void {
+  interacted = true
   if (state.checked[itemId]) delete state.checked[itemId]
   else state.checked[itemId] = true
 }

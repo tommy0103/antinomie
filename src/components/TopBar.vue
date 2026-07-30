@@ -69,7 +69,7 @@ function enterFocus() {
     </div>
 
     <div class="topbar-right">
-      <div class="progress" :title="can('sectionMarks')
+      <div v-if="can('progress')" class="progress" :title="can('sectionMarks')
           ? `已读 ${progress.read} · 跳过 ${progress.skipped} · 共 ${progress.total}`
           : `读到第 ${progress.settled} 节 · 共 ${progress.total} 节`"
 >

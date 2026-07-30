@@ -92,8 +92,8 @@ on a document whose vocabulary is Chinese the glossary silently did nothing
 while the settings panel asserted the document had no defined terms.
 
 Each patch was a rule approximating a judgment that was always semantic. So
-there is a second mode, off by default, in which a model makes that judgment
-instead — and only that judgment:
+there is a second mode, off by default, in which an agent reads the document and
+makes that judgment instead — and only that judgment:
 
 | | Rules | Judge |
 |---|---|---|
@@ -104,22 +104,35 @@ instead — and only that judgment:
 | Works offline, with no key | ● | ○ |
 | Instant | ● | ○ (~9s) |
 
-Two things keep this from being "ask a model to read the document". The
-capability set is a closed enum, so a wrong verdict is a wrong choice among
-real options. And terms are **verified, not trusted**: the judge names a word
-and the section it claims defines it, then that heading has to actually contain
-the word and the word has to recur in the prose, or the claim is dropped. Hover
-preview, inline expansion and the return stack all still resolve through the
-deterministic layer and cannot be corrupted by the model.
+**The deterministic layer is downstream of the agent, not upstream.** It is
+never consulted during the judgment. The agent gets the raw document plus
+`read_lines` and `grep`; it does not get `detect_facets()` or
+`resolve_crossrefs()`, because those are not observations — they are the
+heuristics being replaced, and an agent that calls one has them back in its loop
+wearing a tool's coat. Four earlier attempts each smuggled them back in a
+different way: a pre-segmented candidate list, structural statistics in the
+prompt, a "capability availability" report, then the detectors as tools. Pull
+instead of push does not change what is handed over.
+
+So the agent judges and **names** — the terms it found, the field names that
+repeat, the notation the document uses for its own sections — and this side
+locates those names and renders them. The only thing checked is whether a named
+string is in the document and where, which is a fact rather than an opinion; a
+name that cannot be located is dropped because there is nothing to point at.
+
+That inversion fixes a failure adding rules could not. `§N` never generalised to
+a document numbering its gaps `G1`–`G8`; the patch was a runtime letter-prefix
+rule. The agent reports the notation the document actually uses, and the
+decorator is told what to decorate instead of guessing.
 
 The switch is also the consent gate. A bundled sample is public; your own
 document is not, and it is not sent anywhere until you turn the judge on.
 
-An earlier version tried to have it both ways by sending only headings and
-counts. That is not a privacy boundary — an outline is most of what a document
-gives away — and it cost real accuracy: with headings alone the judge could see
-`itemCount: 66` but not that the 66 items were book titles, and switched off the
-checklist on the one document this project started from.
+The honest costs: an investigation takes 2–4 turns and 15–25 seconds, and it is
+not reproducible — the same document can be read along a different path twice,
+and on a borderline call (is a ten-minute document long enough to want a reading
+position?) the two runs can disagree. Verdicts are cached per document so a
+reader pays this once.
 
 ## Running it
 

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { docId, docStructure, document as loadedDoc } from '../state/useDocument'
+import { docId, document as loadedDoc } from '../state/useDocument'
 import {
   judgeElapsed,
   judgeError,
   judgeMode,
   judgeStatus,
+  judgeTurns,
   requestJudgment,
   setJudgeMode,
 } from '../state/useJudge'
@@ -37,7 +38,7 @@ const label = computed(() => {
     case 'failed':
       return '判官不可用'
     case 'done':
-      return `判官 ${(judgeElapsed.value / 1000).toFixed(1)}s`
+      return `判官 ${judgeTurns.value} 步 · ${(judgeElapsed.value / 1000).toFixed(0)}s`
     default:
       return '判官'
   }
@@ -69,8 +70,8 @@ async function toggle() {
     if (!ok) return
   }
   setJudgeMode('judge')
-  const structure = docStructure.value
-  if (structure) await requestJudgment(docId.value, structure)
+  const doc = loadedDoc.value
+  if (doc) await requestJudgment(docId.value, doc.raw, doc.name)
 }
 </script>
 

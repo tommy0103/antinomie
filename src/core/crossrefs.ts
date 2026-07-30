@@ -143,7 +143,19 @@ function contextOf(line: string): string {
     .trim()
 }
 
-export function buildCrossRefs(structure: DocumentStructure): CrossRefGraph {
+export function buildCrossRefs(
+  structure: DocumentStructure,
+  /**
+   * Notation reported by the agent, when one is running.
+   *
+   * Supplied, it replaces both the `§N` regex and the runtime letter-prefix
+   * derivation below. Those exist because this file has to guess how a document
+   * refers to itself, and the guess was wrong on the first document that used a
+   * different scheme — half its references were invisible until the prefix hack
+   * was added. Something that read the document does not have to guess.
+   */
+  notation?: RegExp | null,
+): CrossRefGraph {
   // number → section. On duplicates, the first occurrence wins.
   const byNumber = new Map<string, Section>()
   for (const s of structure.flat) {
@@ -151,7 +163,7 @@ export function buildCrossRefs(structure: DocumentStructure): CrossRefGraph {
     if (n && !byNumber.has(n)) byNumber.set(n, s)
   }
 
-  const prefixes = labelPrefixes(byNumber)
+  const prefixes = notation ? [] : labelPrefixes(byNumber)
   const bareLabelRe = prefixes.length
     ? new RegExp(`(?<![A-Za-z0-9_])([${prefixes.join('')}]\\d+(?:\\.\\d+)*)(?![A-Za-z0-9_])`, 'g')
     : null
@@ -177,7 +189,8 @@ export function buildCrossRefs(structure: DocumentStructure): CrossRefGraph {
     }
 
     const scannable = inFence ? line : maskInlineCode(line)
-    const explicit = [...scannable.matchAll(REF_RE)].filter(
+    const refRe = notation ? new RegExp(notation.source, 'g') : REF_RE
+    const explicit = [...scannable.matchAll(refRe)].filter(
       (m) => !inFence || CUE_BEFORE_REF_RE.test(line.slice(0, m.index)),
     )
     // Bare labels: only match prefixes this document actually uses; unknown ones never count
@@ -197,7 +210,14 @@ export function buildCrossRefs(structure: DocumentStructure): CrossRefGraph {
     const context = contextOf(line)
 
     for (const m of found) {
-      const target = m[1]
+      // The built-in patterns capture the number; an agent-reported notation is
+      // a plain matcher with no groups, so the label has to be read back out of
+      // the whole match. It must keep any letter prefix: `G3` addresses the
+      // section titled `G3`, and reducing it to `3` made every reference in a
+      // G-numbered document dangle.
+      const target =
+        m[1] ?? (m[0].replace(/^[§\s]+/, '').match(/^[A-Za-z]?\d+(?:\.\d+)*/)?.[0] ?? '')
+      if (!target) continue
       const to = byNumber.get(target) ?? null
       refs.push({
         id: `r${hashString(`${target}:${index}:${m.index}`)}`,
