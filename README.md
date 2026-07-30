@@ -17,6 +17,8 @@ strip above the reader rather than in its top bar, because they argue *about*
 the reader instead of being part of it. It is a demo, so the scaffolding is
 allowed to look like scaffolding.
 
+![The same binary on two documents; the chrome is not the same](docs/two-readers.png)
+
 Everything below is what came out of building it — including the half of the
 features that were removed again.
 
@@ -79,6 +81,12 @@ reasons are laid out in the settings panel.
 | **Facet re-projection** | ● | ○ | Only when a repeated schema is detected |
 | **Cross-references** | ○ | ● | Hover preview / inline expansion / return stack / dangling detection |
 | **Glossary** | ○ | ● | Words the document defines and reuses, pointing back to the definition |
+
+![The capability verdicts for both samples, with their reasons](docs/capabilities.png)
+
+A greyed row is not a disabled feature — it is one that never appears. The
+reasons are laid out because a default that changes for no visible reason is
+among the most confusing things software does.
 
 Every detector is **plain string statistics**: millisecond-fast, deterministic,
 offline, no key. That is the whole product with the judge switched off, and it
