@@ -161,9 +161,37 @@ function reset() {
   z-index: 55;
 }
 
+/* Thin, so a scrolling panel does not announce itself as a second scroll area */
+.settings::-webkit-scrollbar {
+  width: 8px;
+}
+
+.settings::-webkit-scrollbar-thumb {
+  background: var(--rule-strong);
+  border: 2px solid var(--paper-raised);
+  border-radius: 999px;
+}
+
+.settings::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 .settings {
   position: absolute;
-  top: calc(var(--topbar-height) + 6px);
+  /*
+   * Anchored below both bars. The demo strip was added above the top bar and
+   * this still measured from the top bar alone, so the panel sat too high.
+   */
+  top: calc(var(--demobar-height) + var(--topbar-height) + 6px);
+  /*
+   * The panel outgrew the viewport once the judge started writing a full
+   * sentence of reasoning per capability — seven of those is taller than a
+   * laptop screen, and the overflow was simply clipped, so the last capability
+   * and the reset button were unreachable.
+   */
+  max-height: calc(100vh - var(--demobar-height) - var(--topbar-height) - 18px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   right: 12px;
   width: 288px;
   padding: 14px;

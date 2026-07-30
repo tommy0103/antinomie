@@ -61,7 +61,7 @@ const emit = defineEmits<{ (e: 'open-file'): void; (e: 'explain'): void }>()
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
+  height: var(--demobar-height);
   padding: 0 12px;
   /* Outside the paper: this band is not part of the document surface */
   background: var(--demo-ground);
