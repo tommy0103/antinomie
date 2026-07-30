@@ -185,6 +185,16 @@ rendered bare by markstream with only its own styles. It is the left half of the
 comparison image above. After editing `styles/`, open it and compare to see what
 this layer actually changed.
 
+## Deploying it
+
+Import the repo in Vercel; that is what makes pushes deploy, not a file in here.
+Set `ANTHROPIC_API_KEY` (and `ANTHROPIC_BASE_URL` for a gateway) in the project's
+environment, or the deployment runs as rules-only and the judge says so.
+
+`.github/workflows/check.yml` only builds and typechecks. It deliberately does
+not deploy: with the Vercel integration on, a CLI deploy job would ship the same
+commit twice.
+
 ## Architecture
 
 **This project owns the structure layer;

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "version": "0.1.0",
+  "packageManager": "pnpm@11.1.2",
   "description": "A read-only Markdown reader. The outline is the document.",
   "scripts": {
     "dev": "vite",

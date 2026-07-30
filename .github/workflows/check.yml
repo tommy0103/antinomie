@@ -1,0 +1,30 @@
+name: check
+
+# Deployment is not here: Vercel's GitHub integration builds every push once the
+# repo is imported in its dashboard, and adding a CLI-based deploy job on top
+# would deploy the same commit twice. This workflow only answers "does it still
+# build" — which nothing was answering before.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # `pnpm build` is `vue-tsc --noEmit && vite build`, so this covers the
+      # typecheck too — the demo's only two failure modes that a machine can see
+      - run: pnpm build
