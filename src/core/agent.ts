@@ -31,7 +31,17 @@ import { CAPABILITY_IDS, type CapabilityId } from './capabilities'
 /** Line window per read, so a long document costs several turns rather than one huge one */
 export const READ_WINDOW = 400
 /** Stops a loop that will not converge */
-export const MAX_TURNS = 24
+export const MAX_TURNS = 12
+/**
+ * Wall-clock budget for one investigation, under the deployed function's
+ * duration limit with room to return an answer.
+ *
+ * A turn count alone does not bound this: turns run 5-7 seconds each, so the
+ * old ceiling of 24 was two and a half minutes — longer than any plan allows,
+ * and being killed mid-flight is indistinguishable to the client from any other
+ * failure. The loop stops itself instead, which at least reports why.
+ */
+export const TIME_BUDGET_MS = 50_000
 
 export interface JudgedCapability {
   id: CapabilityId

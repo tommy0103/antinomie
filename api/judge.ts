@@ -3,6 +3,7 @@ import {
   AGENT_SYSTEM,
   MAX_TURNS,
   READ_WINDOW,
+  TIME_BUDGET_MS,
   TOOLS,
   firstMessage,
   type Verdict,
@@ -132,8 +133,13 @@ export async function runAgent(source: string, name: string): Promise<AgentSucce
   ]
   let inputTokens = 0
   let outputTokens = 0
+  const deadline = Date.now() + TIME_BUDGET_MS
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
+    // Checked before spending, not after: a turn started near the deadline is
+    // one the platform kills partway through
+    if (Date.now() > deadline) return { ok: false, error: 'timeout' }
+
     let response: Anthropic.Message
     try {
       response = await client.messages.create({

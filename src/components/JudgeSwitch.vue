@@ -46,9 +46,18 @@ const label = computed(() => {
 
 const title = computed(() => {
   if (judgeMode.value === 'judge') {
-    return judgeStatus.value === 'failed'
-      ? `判官调用失败（${judgeError.value}），已退回规则判定`
-      : '由模型决定开哪些能力。再次点击退回规则判定'
+    if (judgeStatus.value !== 'failed') return '由模型决定开哪些能力。再次点击退回规则判定'
+    // Named rather than shown raw: a reader seeing "timeout" should know it is
+    // this document being long, not the switch being broken
+    const why =
+      judgeError.value === 'timeout'
+        ? '这份文档太长，判官没能在时限内读完'
+        : judgeError.value === 'no-key'
+          ? '这个部署没有配 key，判官不可用'
+          : judgeError.value === 'too-large'
+            ? '这份文档超出了判官能处理的长度'
+            : `调用失败（${judgeError.value}）`
+    return `${why}。已退回规则判定`
   }
   return isBuiltin.value
     ? '改由模型决定这份文档开哪些能力。内置样例是公开的'
